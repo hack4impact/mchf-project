@@ -1,7 +1,7 @@
 # Review App, Approval Flow and Simulated Transfer
 
-Related issues: [#15](https://github.com/hack4impact/mchf-project/issues/15), [#27](https://github.com/hack4impact/mchf-project/issues/27), [#28](https://github.com/hack4impact/mchf-project/issues/28), [#34](https://github.com/hack4impact/mchf-project/issues/34), [#51](https://github.com/hack4impact/mchf-project/issues/51), [#52](https://github.com/hack4impact/mchf-project/issues/52), [#56](https://github.com/hack4impact/mchf-project/issues/56)
-Branches: `feature/15-correction-loop-and-transfer`, `feature/27-review-screen-actions`, `feature/28-review-correct`, `feature/34-audit-pdf-sprint3-fields`, `feature/51-review-history`, `feature/52-review-roles`, `feature/56-review-sprint4-sections`
+Related issues: [#15](https://github.com/hack4impact/mchf-project/issues/15), [#27](https://github.com/hack4impact/mchf-project/issues/27), [#28](https://github.com/hack4impact/mchf-project/issues/28), [#34](https://github.com/hack4impact/mchf-project/issues/34), [#51](https://github.com/hack4impact/mchf-project/issues/51), [#52](https://github.com/hack4impact/mchf-project/issues/52), [#56](https://github.com/hack4impact/mchf-project/issues/56), [#78](https://github.com/hack4impact/mchf-project/issues/78)
+Branches: `feature/15-correction-loop-and-transfer`, `feature/27-review-screen-actions`, `feature/28-review-correct`, `feature/34-audit-pdf-sprint3-fields`, `feature/51-review-history`, `feature/52-review-roles`, `feature/56-review-sprint4-sections`, `feature/78-correct-receipt-solicitor`
 Environment: Équipe
 
 Gift Processing reviews a submission in the app **MCHF - Review**: claim,
@@ -31,7 +31,7 @@ or the Foundation's permissions.
 | `'MCHF-ApproveGift'` | The approval flow, called with `.Run` |
 | `'MCHF Payment Types'` | Choices of the Correct mode (#28) |
 | `'MCHF - Roles'` | Gift Processing membership for the review app (#52) |
-| `RENXT` | Campaigns, appeals and the donor lookup of the Correct mode (#28) |
+| `RENXT` | Campaigns, appeals and the donor (#28) and solicitor (#78) lookups in Correct mode |
 
 The app uses display names. The flow uses internal names
 (`Submission_x0020_Reference`, `Payment_x0020_Reference`, see
@@ -402,7 +402,7 @@ With({cur: LookUp('MCHF Submissions', ID = varSel.ID)},
 `btnToReturned` (on `scrReview`): Text `"My returned submissions"`, X 1140,
 Y 690, Width 180, Height 40, OnSelect `Navigate(scrReturned)`.
 
-### Sprint 3 fields and Correct mode (#28)
+### Sprint 3 fields and Correct mode (#28 and #78)
 
 **Fund lines in the detail.** Gallery `galFundLines` (X 640, Y 315, Width
 680, Height 70, TemplateSize 22), Items
@@ -429,23 +429,36 @@ IfError(
     Notify("NXT lists are unavailable. Reopen the app to retry.", NotificationType.Error))
 ```
 
-**btnCorrect** (Text `"Correct"`, X 1200, Y 495, Width 120, Height 40).
-It reads the submission again, resets the fields so nothing typed before
-a Discard comes back, then opens the Correct mode:
+**btnCorrect** (Text "Correct", X 350, Y 486, Width 150, Height 34).
+It checks the Gift Processing role and reads the submission again. If the
+submission is still Under Review, it resets the inputs and clears the
+previous lookup results before opening Correct:
 
 ```
-Refresh('MCHF Submissions');
-With({cur: LookUp('MCHF Submissions', ID = varSel.ID)},
-    Set(varSel, cur);
-    If(cur.'Processing status'.Value <> "Under Review",
-        Notify(cur.Title & " is now " & cur.'Processing status'.Value & ". Nothing was changed.", NotificationType.Error),
-        Set(varEditState, ""); Set(varEditLookupId, ""); Set(varEditSystemId, ""); Set(varEditName, ""); Set(varEditMessage, "");
-        Reset(txtEditConstituentId); Reset(cbxEditPaymentType); Reset(dpEditGiftDate); Reset(cbxEditCampaign);
-        Reset(cbxEditAppeal); Reset(txtEditPackage); Reset(txtEditNotes);
-        Set(varEditing, true)))
+Refresh('MCHF - Roles');
+If(
+    IsBlank(
+        LookUp(
+            'MCHF - Roles',
+            Lower(Title) = Lower(User().Email) && Role = "Gift Processing"
+        )
+    ),
+    Set(varIsGP, false);
+    Set(varEditing, false);
+    Set(varSel, LookUp('MCHF Submissions', false));
+    Notify("Only Gift Processing can do this.", NotificationType.Error),
+    Refresh('MCHF Submissions'); With({cur: LookUp('MCHF Submissions', ID = varSel.ID)},     Set(varSel, cur);     If(cur.'Processing status'.Value <> "Under Review",         Notify(cur.Title & " is now " & cur.'Processing status'.Value & ". Nothing was changed.", NotificationType.Error),         Set(varEditState, ""); Set(varEditLookupId, ""); Set(varEditSystemId, ""); Set(varEditName, ""); Set(varEditMessage, "");         Reset(txtEditConstituentId); Reset(cbxEditPaymentType); Reset(dpEditGiftDate); Reset(cbxEditCampaign);         Reset(cbxEditAppeal); Reset(txtEditPackage); Reset(txtEditNotes);
+        Set(varEditSolState, "");
+        Set(varEditSolId, "");
+        Set(varEditSolMessage, "");
+        Reset(tglEditTaxReceipt);
+        Reset(txtEditBenefit);
+        Reset(txtEditReceipt);
+        Reset(txtEditSolicitor);         Set(varEditing, true)))
+)
 ```
 
-**Fields of the Correct mode.** All have Visible `varEditing`. Their
+**Fields of the Correct mode.** The controls below are shown in Correct mode. Their
 default reads `LookUp('MCHF Submissions', ID = varSel.ID)`, written `cur`
 below.
 
@@ -460,14 +473,13 @@ below.
 | Combo box `cbxEditAppeal` | 1155, 595, 165 | Items `colAppeals`, DefaultSelectedItems `Filter(colAppeals, code = cur.Appeal)` |
 | Text input `txtEditPackage` | 640, 640, 160 | `cur.Package` |
 | Text input `txtEditNotes` | 810, 640, 510 | `cur.Notes` |
-| Button `btnSaveCorrection` (`"Save correction"`) | 640, 690, 160 | OnSelect below |
-| Button `btnCancelCorrection` (`"Discard"`) | 810, 690, 120 | `Set(varEditing, false); Set(varEditState, ""); Set(varEditMessage, "")` |
+| Button `btnSaveCorrection` (`"Save correction"`) | 350, 706, 190 | OnSelect below |
+| Button `btnCancelCorrection` (`"Discard"`) | 550, 706, 140 | `Set(varEditing, false); Set(varEditState, ""); Set(varEditMessage, "")` |
 
 The combo boxes have SelectMultiple `false`. Read-only in Correct: Gift
-Amount and the fund lines (a new amount means Return to the fundraiser),
-and this sprint the solicitor and the receipt amounts, which need the checks
-of the coding form. New Donor stays Yes: it says where the submission came
-from. The button is called Discard because Cancel already cancels the
+Amount and the fund lines. Use Return to send the submission back to the
+fundraiser when a gift amount or fund line needs to change. New Donor stays
+Yes: it says where the submission came from. The button is called Discard because Cancel already cancels the
 submission.
 
 `btnEditLookup.OnSelect` is the donor lookup of the coding form (#2, #8),
@@ -489,50 +501,188 @@ With({typedId: Trim(txtEditConstituentId.Text)},
             Set(varEditName, res.name); Set(varEditMessage, res.message))))
 ```
 
-`btnSaveCorrection.OnSelect`. It refuses if the status changed, or if the
-Constituent ID was changed without a successful lookup. It writes only the
-fields that changed, keeps the status, and adds one history row listing
-each change as `Field: old → new`. A combo box left empty keeps the old
-value:
+`btnSaveCorrection.OnSelect`. It rechecks the Gift Processing role and the
+Under Review status, then validates donor, receipt and solicitor changes.
+It updates the submission and adds one Correct history row listing each
+changed field as `Field: old → new`. A combo box left empty keeps the old value.
+A save without changes shows “Nothing changed.” and adds no history row:
 
 ```
-Refresh('MCHF Submissions');
-With({cur: LookUp('MCHF Submissions', ID = varSel.ID)},
- With({donorChanged: varEditState = "found" && varEditLookupId = Trim(txtEditConstituentId.Text) && varEditLookupId <> Coalesce(cur.'Constituent ID', ""),
-       newPay: Coalesce(cbxEditPaymentType.Selected.code, cur.'Payment Type'),
-       newDate: Coalesce(dpEditGiftDate.SelectedDate, cur.'Gift Date'),
-       newCamp: Coalesce(cbxEditCampaign.Selected.code, cur.Campaign),
-       newApp: Coalesce(cbxEditAppeal.Selected.code, cur.Appeal),
-       newPkg: Trim(txtEditPackage.Text),
-       newNotes: txtEditNotes.Text},
-  If(cur.'Processing status'.Value <> "Under Review",
-       Set(varSel, cur); Set(varEditing, false);
-       Notify(cur.Title & " is now " & cur.'Processing status'.Value & ". Nothing was changed.", NotificationType.Error),
-     Trim(txtEditConstituentId.Text) <> Coalesce(cur.'Constituent ID', "") && !donorChanged,
-       Notify("Look up the new Constituent ID before saving.", NotificationType.Error),
-     With({changes: Concat(Filter(Table(
-            {f: "Constituent ID", o: cur.'Constituent ID', n: If(donorChanged, varEditLookupId, cur.'Constituent ID')},
-            {f: "Payment Type", o: cur.'Payment Type', n: newPay},
-            {f: "Gift Date", o: Text(cur.'Gift Date', "yyyy-mm-dd"), n: Text(newDate, "yyyy-mm-dd")},
-            {f: "Campaign", o: cur.Campaign, n: newCamp},
-            {f: "Appeal", o: cur.Appeal, n: newApp},
-            {f: "Package", o: cur.Package, n: newPkg},
-            {f: "Notes", o: cur.Notes, n: newNotes}),
-          Coalesce(o, "") <> Coalesce(n, "")),
-          f & ": " & Coalesce(o, "(empty)") & " → " & Coalesce(n, "(empty)"), "; ")},
-       If(IsBlank(changes),
-          Notify("Nothing changed.", NotificationType.Warning),
-          Set(varSel, Patch('MCHF Submissions', cur, {
-              'Constituent ID': If(donorChanged, varEditLookupId, cur.'Constituent ID'),
-              'Constituent Name': If(donorChanged, varEditName, cur.'Constituent Name'),
-              'Constituent System ID': If(donorChanged, varEditSystemId, cur.'Constituent System ID'),
-              'Payment Type': newPay, 'Gift Date': newDate, Campaign: newCamp, Appeal: newApp,
-              Package: newPkg, Notes: newNotes}));
-          Patch('MCHF - Submission History', Defaults('MCHF - Submission History'), {Title: "Correct",
-              'Submission Reference': cur.Title, 'From Status': "Under Review", 'To Status': "Under Review",
-              Comment: changes, 'Actor Email': User().Email, 'Action At': Now()});
-          Set(varEditing, false);
-          Notify("Correction saved.", NotificationType.Success))))))
+Refresh('MCHF - Roles');
+If(
+    IsBlank(
+        LookUp(
+            'MCHF - Roles',
+            Lower(Title) = Lower(User().Email) && Role = "Gift Processing"
+        )
+    ),
+    Set(varIsGP, false);
+    Set(varEditing, false);
+    Set(varSel, LookUp('MCHF Submissions', false));
+    Notify("Only Gift Processing can do this.", NotificationType.Error),
+    Refresh('MCHF Submissions'); With({cur: LookUp('MCHF Submissions', ID = varSel.ID)},  With({donorChanged: varEditState = "found" && varEditLookupId = Trim(txtEditConstituentId.Text) && varEditLookupId <> Coalesce(cur.'Constituent ID', ""),        newPay: Coalesce(cbxEditPaymentType.Selected.code, cur.'Payment Type'),        newDate: Coalesce(dpEditGiftDate.SelectedDate, cur.'Gift Date'),        newCamp: Coalesce(cbxEditCampaign.Selected.code, cur.Campaign),        newApp: Coalesce(cbxEditAppeal.Selected.code, cur.Appeal),        newPkg: Trim(txtEditPackage.Text),        newNotes: txtEditNotes.Text,
+        newTax: tglEditTaxReceipt.Value,
+        benefitText: Trim(txtEditBenefit.Text),
+        receiptText: Trim(txtEditReceipt.Text),
+        newSolicitor: Trim(txtEditSolicitor.Text)},   If(cur.'Processing status'.Value <> "Under Review",        Set(varSel, cur); Set(varEditing, false);        Notify(cur.Title & " is now " & cur.'Processing status'.Value & ". Nothing was changed.", NotificationType.Error),      Trim(txtEditConstituentId.Text) <> Coalesce(cur.'Constituent ID', "") && !donorChanged,        Notify("Look up the new Constituent ID before saving.", NotificationType.Error),      
+      newTax && !(
+          (IsBlank(benefitText) ||
+              (IsMatch(benefitText, "^\d+(\.\d{1,2})?$") && Value(benefitText) <= cur.'Gift Amount')) &&
+          IsMatch(receiptText, "^\d+(\.\d{1,2})?$") &&
+          Value(receiptText) <= cur.'Gift Amount'
+      ),
+      Notify(
+          "Benefit and receipt amounts must be between 0 and the gift amount (" &
+              Text(cur.'Gift Amount', "0.00") & " $).",
+          NotificationType.Error
+      ),
+      newSolicitor <> Coalesce(cur.'Assigned Solicitor', "") &&
+          !IsBlank(newSolicitor) &&
+          !(varEditSolState = "found" && varEditSolId = newSolicitor),
+      Notify("Check the solicitor's ID, or leave it empty.", NotificationType.Error),
+      With({changes: Concat(Filter(Table(             {f: "Constituent ID", o: cur.'Constituent ID', n: If(donorChanged, varEditLookupId, cur.'Constituent ID')},             {f: "Payment Type", o: cur.'Payment Type', n: newPay},             {f: "Gift Date", o: Text(cur.'Gift Date', "yyyy-mm-dd"), n: Text(newDate, "yyyy-mm-dd")},             {f: "Campaign", o: cur.Campaign, n: newCamp},             {f: "Appeal", o: cur.Appeal, n: newApp},             {f: "Package", o: cur.Package, n: newPkg},             {f: "Notes", o: cur.Notes, n: newNotes},
+             {f: "Tax Receipt", o: If(cur.'Tax Receipt', "Yes", "No"), n: If(newTax, "Yes", "No")},
+             {f: "Benefit Amount", o: If(IsBlank(cur.'Benefit Amount'), "", Text(cur.'Benefit Amount', "0.00")),
+                 n: If(newTax && !IsBlank(benefitText), Text(Value(benefitText), "0.00"), "")},
+             {f: "Receipt Amount", o: If(IsBlank(cur.'Receipt Amount'), "", Text(cur.'Receipt Amount', "0.00")),
+                 n: If(newTax, Text(Value(receiptText), "0.00"), "")},
+             {f: "Assigned Solicitor", o: cur.'Assigned Solicitor', n: newSolicitor}),           Coalesce(o, "") <> Coalesce(n, "")),           f & ": " & Coalesce(o, "(empty)") & " → " & Coalesce(n, "(empty)"), "; ")},        If(IsBlank(changes),           Notify("Nothing changed.", NotificationType.Warning),           Set(varSel, Patch('MCHF Submissions', cur, {               'Constituent ID': If(donorChanged, varEditLookupId, cur.'Constituent ID'),               'Constituent Name': If(donorChanged, varEditName, cur.'Constituent Name'),               'Constituent System ID': If(donorChanged, varEditSystemId, cur.'Constituent System ID'),               'Payment Type': newPay, 'Gift Date': newDate, Campaign: newCamp, Appeal: newApp,               Package: newPkg, Notes: newNotes,
+               'Tax Receipt': newTax,
+               'Benefit Amount': If(newTax && !IsBlank(benefitText), Value(benefitText), Blank()),
+               'Receipt Amount': If(newTax, Value(receiptText), Blank()),
+               'Assigned Solicitor': newSolicitor}));           Patch('MCHF - Submission History', Defaults('MCHF - Submission History'), {Title: "Correct",               'Submission Reference': cur.Title, 'From Status': "Under Review", 'To Status': "Under Review",               Comment: changes, 'Actor Email': User().Email, 'Action At': Now()});           Set(varEditing, false);           Notify("Correction saved.", NotificationType.Success))))))
+)
+```
+
+#### Tax receipt and assigned solicitor (#78)
+
+The new controls sit below Package and Notes. The Tax receipt and Assigned
+solicitor fields and their labels appear while Correct is open. Benefit
+amount and Receipt amount and their labels are visible only while Correct
+is open and Tax receipt is on.
+
+| Control | X, Y, Width, Height |
+|---|---|
+| Label lblCapEditTaxReceipt | 350, 600, 125, 20 |
+| Toggle tglEditTaxReceipt | 350, 622, 125, 34 |
+| Label lblCapEditBenefit | 490, 600, 140, 20 |
+| Text input txtEditBenefit | 490, 622, 140, 34 |
+| Label lblCapEditReceipt | 645, 600, 140, 20 |
+| Text input txtEditReceipt | 645, 622, 140, 34 |
+| Label lblCapEditSolicitor | 800, 600, 270, 20 |
+| Text input txtEditSolicitor | 800, 622, 270, 34 |
+| Button btnEditCheckSolicitor (Check) | 1082, 622, 100, 34 |
+| Label lblEditSolicitor (lookup feedback) | 800, 658, 536, 34 |
+
+When Tax receipt is on, Benefit amount is optional and Receipt amount is
+required. Both amounts must be between zero and Gift Amount and have at
+most two decimal places. Changing Benefit amount resets Receipt amount
+to its default. This keeps the saved receipt when the benefit matches the
+saved benefit, otherwise it suggests Gift Amount minus Benefit amount, with
+a minimum of zero. The receipt remains editable. Turning Tax receipt off
+stores both amounts as blank.
+
+Check uses the seven-digit Constituent ID to look up an active solicitor in
+RE NXT. The feedback label displays the name in green on success or the
+error in red. A new or changed ID requires a successful check for that exact
+ID. The existing ID can be kept or cleared without another check. Editing
+the ID clears the prior result. Reopening Correct restores the last saved
+values and resets the solicitor check.
+
+`tglEditTaxReceipt.Default`
+
+```
+Coalesce(LookUp('MCHF Submissions', ID = varSel.ID).'Tax Receipt', false)
+```
+
+`txtEditBenefit.Default`
+
+```
+With({s: LookUp('MCHF Submissions', ID = varSel.ID)},
+    If(IsBlank(s.'Benefit Amount'), "", Text(s.'Benefit Amount', "0.00"))
+)
+```
+
+`txtEditBenefit.OnChange`
+
+```
+Reset(txtEditReceipt)
+```
+
+`txtEditReceipt.Default`
+
+```
+With(
+    {
+        s: LookUp('MCHF Submissions', ID = varSel.ID),
+        b: Coalesce(IfError(Value(txtEditBenefit.Text), 0), 0)
+    },
+    If(
+        !IsBlank(s.'Receipt Amount') && b = Coalesce(s.'Benefit Amount', 0),
+        Text(s.'Receipt Amount', "0.00"),
+        Text(Max(0, s.'Gift Amount' - b), "0.00")
+    )
+)
+```
+
+`txtEditSolicitor.Default`
+
+```
+LookUp('MCHF Submissions', ID = varSel.ID).'Assigned Solicitor'
+```
+
+`txtEditSolicitor.OnChange`
+
+```
+Set(varEditSolState, "");
+Set(varEditSolId, "");
+Set(varEditSolMessage, "")
+```
+
+`btnEditCheckSolicitor.OnSelect`
+
+```
+With({typedId: Trim(txtEditSolicitor.Text)},
+    If(
+        !IsMatch(typedId, "\d{7}"),
+        Set(varEditSolState, "invalid");
+        Set(varEditSolId, "");
+        Set(varEditSolMessage, "Enter the solicitor's 7-digit Constituent ID."),
+        With({res: IfError(
+            With({r: Filter(
+                RENXT.SearchConstituents(
+                    typedId, {search_field: "lookup_id", include_inactive: true}
+                ).value,
+                lookup_id = typedId
+            )},
+                If(
+                    CountRows(r) <> 1,
+                    {state: "notfound", message: "No solicitor with this ID."},
+                    First(r).fundraiser_status = "Active" && !First(r).inactive,
+                    {state: "found", message: First(r).name},
+                    {state: "refused", message: First(r).name & " is not an active solicitor."}
+                )
+            ),
+            {state: "error", message: "Solicitor check unavailable. Try again in a moment."}
+        )},
+            Set(varEditSolState, res.state);
+            Set(varEditSolId, typedId);
+            Set(varEditSolMessage, res.message)
+        )
+    )
+)
+```
+
+`lblEditSolicitor.Text`
+
+```
+varEditSolMessage
+```
+
+`lblEditSolicitor.Color`
+
+```
+If(varEditSolState = "found", RGBA(15, 108, 101, 1), RGBA(200, 30, 30, 1))
 ```
 
 **Approve without Constituent ID.** `btnApprove.DisplayMode`:
@@ -825,6 +975,23 @@ fund line of $100 with the same Submission Reference.
 Tests 29 to 33 were run in a personal environment, with the submissions
 and their lines created directly in the lists.
 
+### Receipt and solicitor corrections (#78)
+
+Manual tests in the personal environment used SUB-TEST15E, a $100
+submission Under Review.
+
+| Test | Result |
+|---|---|
+| Save a receipt correction from 100.00 to 80.00 | Passed. History shows Receipt Amount: 100.00 → 80.00. |
+| Try a receipt of 120, blank, abc or 12.345. Try a benefit of 120 or abc. | Passed. Save correction rejects these amounts. |
+| Set the benefit to 25.00, then edit and save the suggested receipt | Passed. The suggestion was 75.00. The edited receipt of 70.00 saved with the benefit in one Correct history row. |
+| Turn Tax receipt off | Passed. The benefit and receipt amounts were cleared and the history recorded both changes. |
+| Save with an unchecked or inactive solicitor ID | Passed. Save correction was blocked. |
+| Check and save a new active solicitor | Blocked pending a confirmed active seven-digit Constituent ID in the RE NXT simulator. |
+| Save without changes, then discard an unsaved edit and reopen Correct | Passed. Saving without edits did not add a history row. Discard restored the saved values. |
+| Check Gift Amount and fund lines | Passed. They remained read-only and Gift Amount stayed at $100. |
+| Remove Gift Processing after opening Correct and attempt to save | Passed. Save correction was refused. |
+
 ## 7. Limits
 
 - After Approve or record again, click Actualiser about 2 minutes later to
@@ -860,9 +1027,11 @@ and their lines created directly in the lists.
 - #28: a multi-line formula pasted in the lab becomes one line, so a
   `// comment` at its start turns the whole formula into a comment, with no
   error. Don't start a pasted formula with a comment.
-- #28: the Correct mode can't change the gift amount, the fund lines, the
-  solicitor or the receipt amounts. A wrong amount is returned to the
-  fundraiser.
+- Gift Amount and fund lines stay read-only in Correct mode. Use Return to
+  send the submission back to the fundraiser when these need to change.
+- #78: checking a new solicitor requires an active RE NXT record with a
+  seven-digit Constituent ID. An unchanged solicitor does not block other
+  corrections.
 - #28: the Correct mode calls RE NXT with the connection of the person using
   the app. With an expired connection, Campaign and Appeal are empty and the
   lookup fails (401): Connexions › Reconnecter. An empty combo box keeps the
@@ -885,6 +1054,7 @@ and their lines created directly in the lists.
 - #51: `lab/solutions/mchf-review-history.solution.json` (the review app).
 - #52: `lab/solutions/mchf-review-roles.solution.json` (the review app and roles list).
 - #56: `lab/solutions/mchf-review-sprint4.solution.json` (the review app).
+- #78: `lab/solutions/mchf-review-correct-receipt.solution.json` (the Review app export without list items).
 
 ## Remaining work
 
