@@ -1,6 +1,6 @@
 # Coding Form: Simple Gift
 
-Related issues: [#8](https://github.com/hack4impact/mchf-project/issues/8) (with follow-ups from PR #38), [#22](https://github.com/hack4impact/mchf-project/issues/22) (Package, Assigned Solicitor and Notes), [#23](https://github.com/hack4impact/mchf-project/issues/23) (Tax receipt section and receipt amount), [#25](https://github.com/hack4impact/mchf-project/issues/25) (New donor question), [#26](https://github.com/hack4impact/mchf-project/issues/26) (Same-donor check), [#53](https://github.com/hack4impact/mchf-project/issues/53) (Pledge payment), [#54](https://github.com/hack4impact/mchf-project/issues/54) (Soft credits), [#55](https://github.com/hack4impact/mchf-project/issues/55) (Pledge installment schedule)
+Related issues: [#8](https://github.com/hack4impact/mchf-project/issues/8) (with follow-ups from PR #38), [#22](https://github.com/hack4impact/mchf-project/issues/22) (Package, Assigned Solicitor and Notes), [#23](https://github.com/hack4impact/mchf-project/issues/23) (Tax receipt section and receipt amount), [#25](https://github.com/hack4impact/mchf-project/issues/25) (New donor question), [#26](https://github.com/hack4impact/mchf-project/issues/26) (Same-donor check), [#53](https://github.com/hack4impact/mchf-project/issues/53) (Pledge payment), [#54](https://github.com/hack4impact/mchf-project/issues/54) (Soft credits), [#55](https://github.com/hack4impact/mchf-project/issues/55) (Pledge installment schedule), [#76](https://github.com/hack4impact/mchf-project/issues/76) (Form correction mode)
 App: **MCHF - Coding Form** (Équipe)
 Lab export: `lab/solutions/mchf-coding-form.solution.json` (the app and manual test flow, with no list items)
 
@@ -13,18 +13,20 @@ installment schedule for a new pledge). The form saves it as a submission with t
 status `Submitted`, gives it a reference `SUB-00001`, writes its fund lines, child
 records (`MCHF - Soft Credits`, `MCHF - Pledge Payments`, `MCHF - Pledge Installments`),
 and links it to the payment it codes when opened from the Payment Log or when the
-fundraiser claims a payment in the form.
+fundraiser claims a payment in the form. It can also reopen a returned submission
+(`Needs Information`) in correction mode via `submissionId` (#76) with all its
+fields and child lines prefilled (resubmission is added in #79).
 
 Lab only. Saving uses `Patch` on lab lists; the real Power Apps and SharePoint
 version is rebuilt and tested in Sprint 4 (see section 7).
 
 ## 1. Contract
 
-**Input:** an optional URL parameter `paymentId`, the `ID` of an item in
-`MCHF - Payment Log`, for example `…/play/e/<environment>/a/<app>?paymentId=12`.
-#14 builds that link. Without it, the form opens empty.
+**Inputs (optional URL parameters):**
+- `submissionId`: the numeric `ID` of an item in `MCHF Submissions`, for example `…/play/e/<environment>/a/<app>?submissionId=42` (#76). Takes priority over `paymentId` when both are provided. Opens the submission in correction mode if it belongs to the signed-in user (`Author.Email = User().Email`) and its `Processing status` is `"Needs Information"`.
+- `paymentId`: the numeric `ID` of an item in `MCHF - Payment Log`, for example `…/play/e/<environment>/a/<app>?paymentId=12` (#14). Ignored when `submissionId` is present. Without either parameter, the form opens empty.
 
-**Writes**, in this order. The form stops at the first write that fails and says
+**Writes**, in this order (disabled whenever `submissionId` is present until #79 adds Resubmit). The form stops at the first write that fails and says
 which one (section 4, `btnSubmit.OnSelect`):
 
 | Step | List | Write |
@@ -55,8 +57,8 @@ Then a popup shows the SUB number.
 | `Campaign`, `Appeal` | NXT `lookup_id` of the chosen item (e.g. `AC-2025-2026`, `EV-GOLF-2026`) |
 | `Fund` | Primary fund: the chosen fund, or with a split the line with the largest amount (e.g. `HA-GENE0001`) |
 | `Package` | Optional free-text package code (`Trim(txtPackage.Text)`), empty when omitted |
-| `Assigned Solicitor` | Optional 7-digit solicitor Constituent ID (`Trim(txtSolicitor.Text)`), validated as an active fundraiser in RE NXT; prefilled from the payment when present, never from the signed-in user |
-| `Notes` | Optional multiline gift notes (`txtNotes.Text`), prefilled from `varPaymentRecord.Notes` when present |
+| `Assigned Solicitor` | Optional 7-digit solicitor Constituent ID (`Trim(txtSolicitor.Text)`), validated as an active fundraiser in RE NXT; prefilled from the payment or returned submission when present, never from the signed-in user |
+| `Notes` | Optional multiline gift notes (`txtNotes.Text`), prefilled from `varCorrection.Notes` or `varPaymentRecord.Notes` when present |
 | `TaxReceipt` | Boolean (`tglTaxReceipt.Value`): `true` if a tax receipt is to be issued, `false` otherwise |
 | `BenefitAmount` | Benefit amount (`Value(txtBenefitAmount.Text)`) when `TaxReceipt` is `true` and the input is non-empty; `Blank()` otherwise |
 | `ReceiptAmount` | Receipt amount (`Value(txtReceiptAmount.Text)`), defaulting to `Gift Amount - Benefit Amount` and editable when `TaxReceipt` is `true`; `Blank()` when `false` |
@@ -70,8 +72,9 @@ Then a popup shows the SUB number.
 ## 2. Screen
 
 `Screen1`, tablet 1366 × 1080. Most labels are in French. The new-donor question and controls are in English; the donor and
-solicitor lookup messages are the English ones of the #2 and #22 contracts, and Sprint 4 sections (#53, #54, #55) are in English.
+solicitor lookup messages are the English ones of the #2 and #22 contracts, and Sprint 4 / Sprint 5 sections (#53, #54, #55, #76) are in English.
 
+- **Header and correction banner (#76):** `rectHeaderBg` + `lblHeader` (`"Correct " & varCorrection.Title` in correction mode, otherwise `"MCHF - Saisie des dons (Gift Coding Form)"`); directly beneath the header, `lblCorrection` (`Visible = !IsBlank(varSubmissionIdParam)`) displays `"Returned by Gift Processing: " & varCorrection.'Review Comment'` on a green background or `varCorrectionError` in red when access is denied.
 - **Left column:** `txtConstituentId` + `btnSearchDonor` ("Lookup"); under them one
   line that shows the donor's name (`lblConstituentName`), a lookup message
   (`lblDonorMsg`) or the validation message (`lblErrorConstituentId`); the radio
@@ -98,7 +101,7 @@ solicitor lookup messages are the English ones of the #2 and #22 contracts, and 
   `lblErrFundLines`; below that, `txtNotes` ("Notes (facultatif)", multiline), and
   the **Soft Credit** toggle `tglSoftCredit` ("Is there a soft credit to apply?") with
   its multi-entry lookup and gallery `galSoftCredits` (#54).
-- **Bottom-left / center:** the pledge payment toggle `tglPledgePayment` ("Is this a pledge payment?") and conditional line editor (#53, section 4). Submit sits below that section.
+- **Bottom-left / center:** the pledge payment toggle `tglPledgePayment` ("Is this a pledge payment?") and conditional line editor (#53, section 4). Submit sits below that section (`DisplayMode.Disabled` whenever `submissionId` is present until #79).
 - **Under every required field:** a red label `lblErr…`, visible only after a
   Submit attempt (`varTried`) while that field is invalid.
 - **Success popup:** `rectOverlay`, `rectModalCard`, `lblSuccessTitle`,
@@ -109,7 +112,7 @@ solicitor lookup messages are the English ones of the #2 and #22 contracts, and 
 
 - **Required fields start empty.** No amount, date, type or code is chosen for the
   fundraiser: a field that nobody touched must block Submit. The only values that
-  start filled come from the payment being coded. Fees start at `0.00` (optional).
+  start filled come from the payment being coded or the returned submission opened in correction mode. Fees start at `0.00` (optional).
 - **Empty first choice.** A lab or Power Apps Dropdown whose `Default` matches no item
   selects the first item. So each list starts with a placeholder whose `code` is
   `""` ("Sélectionner…"), and validation checks `.Selected.code`, never
@@ -141,13 +144,14 @@ solicitor lookup messages are the English ones of the #2 and #22 contracts, and 
     non-empty on Submit without `varSolicitor.state = "found"`, Submit is blocked and
     `lblErrSolicitor` displays `"Check the solicitor's ID, or leave it empty."`.
 - **Package & Notes (#22 contract).** Both are optional. `txtPackage` is single-line
-  free text; `txtNotes` is multiline free text, prefilled from `varPaymentRecord.Notes`
-  when opened from the Payment Log, and saved to `MCHF Submissions.Notes`.
+  free text; `txtNotes` is multiline free text, prefilled from `varCorrection.Notes`
+  or `varPaymentRecord.Notes` when present, and saved to `MCHF Submissions.Notes`.
 - **Tax receipt (#23 contract).** `tglTaxReceipt` ("Reçu fiscal à émettre ?")
   defaults to `false` (No). `txtBenefitAmount` and `txtReceiptAmount` are visible only
   when `tglTaxReceipt.Value` is `true`. `txtBenefitAmount` starts empty (treated as
   `0` by `Coalesce` when computing the receipt), and `txtReceiptAmount` defaults to
-  `Max(0, Gift Amount - Benefit Amount)`. Changing `txtGiftAmount` or
+  `Max(0, Gift Amount - Benefit Amount)` (or preserves `varCorrection.'Receipt Amount'`
+  in correction mode while gift and benefit amounts match the saved values). Changing `txtGiftAmount` or
   `txtBenefitAmount` resets and recalculates `txtReceiptAmount` (replacing any value
   typed manually), while `txtReceiptAmount` remains manually editable afterwards.
   Both amounts must stay between `0` and `Gift Amount` (up to two decimals); an
@@ -174,11 +178,17 @@ solicitor lookup messages are the English ones of the #2 and #22 contracts, and 
   Submit is blocked on Yes with zero entries (`"Add a soft credit, or answer No."`).
   No total check is enforced and crediting the legal donor is allowed (lab assumption).
 - **Annual pledge installment schedule (#55).** Shown only when `ddGiftType.Selected.code = "Pledge"` (and `tglPledgePayment` is No). The fundraiser enters an integer count `1` to `5`, keeps `Annual` frequency, picks `First installment date`, and clicks `Build schedule` (`btnBuildSchedule`). The schedule fills `colInstallments` with annual due dates (`DateAdd(first, Value - 1, TimeUnit.Years)`) and equal amounts rounded down to 2 decimals (`RoundDown(total / n, 2)`), with the final installment absorbing any rounding difference (`Round(total - RoundDown(total / n, 2) * (n - 1), 2)`). Individual installment amounts are editable inline in `galInstallments`; Submit requires 1–5 installments, a valid start date, a built schedule matching the count, every installment > 0, and a sum matching `Gift Amount` within `0.005`. Switching `Gift Type` or closing the success popup clears `colInstallments`. For any gift type other than `"Pledge"`, no installment is saved and the three schedule columns on `MCHF Submissions` remain blank.
+- **Correction mode (#76).** When `submissionId` is passed in the URL, `paymentId` is ignored and `varCorrection` is looked up in `MCHF Submissions` by numeric `ID`:
+  - Access is granted only if the record exists, `Lower(Author.Email) = Lower(User().Email)`, and `'Processing status'.Value = "Needs Information"`. Even users with the Gift Processing role cannot open another author's submission (lab assumption).
+  - If the submission does not exist or belongs to someone else, `varCorrection` is cleared and `lblCorrection` shows `"You can't open this submission: it isn't one of yours."`.
+  - If its status is not `"Needs Information"`, `varCorrection` is cleared and `lblCorrection` shows `<SUB-ref> is now <status>. Only a returned submission can be corrected.`.
+  - When valid, `lblCorrection` shows `"Returned by Gift Processing: " & varCorrection.'Review Comment'`, `lblHeader` shows `"Correct " & varCorrection.Title`, all header fields and child collections (`colFundLines`, `colSoftCredits`, `colPledgeLines`, `colInstallments`) are prefilled and editable, `varCorrectionSplit` sets `tglSplitFunds` when more than one fund line exists, the saved solicitor is automatically verified on load, the donor is looked up on load, and `conSameDonor` stays hidden (`&& IsBlank(varCorrection)`).
+  - `btnSubmit.DisplayMode` is `DisplayMode.Disabled` whenever `!IsBlank(varSubmissionIdParam)` (even on denied submissions) until #79 adds Resubmit, so opening a correction link can never create a second submission.
 - **Amounts.** Gift amount: digits with up to two decimals, more than 0. Fees: empty,
   or digits with up to two decimals and no more than the gift amount. The net amount
   shows only when both are valid. The gift amount is never changed.
 - **Gift date.** Required; past dates are accepted (codings often arrive weeks after
-  the gift). Without a payment it starts empty rather than on today, so a forgotten
+  the gift). Without a payment or returned submission it starts empty rather than on today, so a forgotten
   date is caught instead of saved silently.
 - **Prefill from a payment.** Constituent ID (then looked up right away, as if the
   fundraiser had clicked Lookup, which fills the name), gift amount, gift date,
@@ -197,89 +207,152 @@ solicitor lookup messages are the English ones of the #2 and #22 contracts, and 
 
 ### `Screen1.OnVisible`
 
-```powerfx
-// 1. The payment being coded, when the form is opened from the Payment Log with ?paymentId=<item ID> (#14)
-Set(varPaymentIdParam, Trim(Param("paymentId")));
-Set(varPaymentRecord, If(IsBlank(varPaymentIdParam), Blank(), LookUp('MCHF - Payment Log', ID = IfError(Value(varPaymentIdParam), -1))));
-If(!IsBlank(varPaymentIdParam) && IsBlank(varPaymentRecord),
-    Notify("Payment " & varPaymentIdParam & " is not in the Payment Log. Fill in the form by hand.", NotificationType.Warning));
-If(!IsBlank(varPaymentRecord.'Submission Reference'),
-    Notify("This payment is already coded as " & varPaymentRecord.'Submission Reference' & ". Submitting again creates a second submission.", NotificationType.Warning));
+    // 1. Parameters: submissionId takes priority over paymentId (#76); paymentId loads from Payment Log (#14)
+    Set(varSubmissionIdParam, Trim(Param("submissionId")));
+    Set(varPaymentIdParam, If(IsBlank(varSubmissionIdParam), Trim(Param("paymentId")), ""));
+    Set(varPaymentRecord, If(IsBlank(varPaymentIdParam), Blank(), LookUp('MCHF - Payment Log', ID = IfError(Value(varPaymentIdParam), -1))));
+    If(!IsBlank(varPaymentIdParam) && IsBlank(varPaymentRecord),
+        Notify("Payment " & varPaymentIdParam & " is not in the Payment Log. Fill in the form by hand.", NotificationType.Warning));
+    If(!IsBlank(varPaymentRecord.'Submission Reference'),
+        Notify("This payment is already coded as " & varPaymentRecord.'Submission Reference' & ". Submitting again creates a second submission.", NotificationType.Warning));
 
-// 2. Payment types and gift types from the #1 lists, with an empty first choice (code "")
-ClearCollect(colPaymentTypes, {Value: "Sélectionner un mode de paiement...", code: ""});
-Collect(colPaymentTypes, ForAll(Sort(Filter('MCHF Payment Types', Active), 'Sort Order'), {Value: Title, code: Title}));
-ClearCollect(colGiftTypes, {Value: "Sélectionner un type de don...", code: ""});
-Collect(colGiftTypes, ForAll(Sort(Filter('MCHF Gift Types', Active), 'Sort Order'), {Value: Title, code: Title}));
+    // 2. Payment types and gift types from the #1 lists, with an empty first choice (code "")
+    ClearCollect(colPaymentTypes, {Value: "Sélectionner un mode de paiement...", code: ""});
+    Collect(colPaymentTypes, ForAll(Sort(Filter('MCHF Payment Types', Active), 'Sort Order'), {Value: Title, code: Title}));
+    ClearCollect(colGiftTypes, {Value: "Sélectionner un type de don...", code: ""});
+    Collect(colGiftTypes, ForAll(Sort(Filter('MCHF Gift Types', Active), 'Sort Order'), {Value: Title, code: Title}));
 
-// 3. Campaigns, appeals and funds from RE NXT, with an empty first choice (code "")
-IfError(
-    ClearCollect(colCampaigns, {Value: "Sélectionner une campagne...", code: ""});
-    Collect(colCampaigns, ForAll(RENXT.ListCampaigns().value, {Value: ThisRecord.lookup_id & " - " & ThisRecord.description, code: ThisRecord.lookup_id}));
-    ClearCollect(colAppeals, {Value: "Sélectionner un appel...", code: ""});
-    Collect(colAppeals, ForAll(RENXT.ListAppeals().value, {Value: ThisRecord.lookup_id & " - " & ThisRecord.description, code: ThisRecord.lookup_id}));
-    ClearCollect(colFunds, {Value: "Sélectionner un fonds...", code: ""});
-    Collect(colFunds, ForAll(RENXT.ListFunds().value, {Value: ThisRecord.lookup_id & " - " & ThisRecord.description, code: ThisRecord.lookup_id})),
-    Notify("NXT lists are unavailable. Reopen the form to retry.", NotificationType.Error)
-);
+    // 3. Campaigns, appeals and funds from RE NXT, with an empty first choice (code "")
+    IfError(
+        ClearCollect(colCampaigns, {Value: "Sélectionner une campagne...", code: ""});
+        Collect(colCampaigns, ForAll(RENXT.ListCampaigns().value, {Value: ThisRecord.lookup_id & " - " & ThisRecord.description, code: ThisRecord.lookup_id}));
+        ClearCollect(colAppeals, {Value: "Sélectionner un appel...", code: ""});
+        Collect(colAppeals, ForAll(RENXT.ListAppeals().value, {Value: ThisRecord.lookup_id & " - " & ThisRecord.description, code: ThisRecord.lookup_id}));
+        ClearCollect(colFunds, {Value: "Sélectionner un fonds...", code: ""});
+        Collect(colFunds, ForAll(RENXT.ListFunds().value, {Value: ThisRecord.lookup_id & " - " & ThisRecord.description, code: ThisRecord.lookup_id})),
+        Notify("NXT lists are unavailable. Reopen the form to retry.", NotificationType.Error)
+    );
 
-// 4. Screen state; colFundLines holds the lines of a gift split across several funds
-Set(varDonor, {state: "", systemId: "", lookupId: "", name: "", message: ""});
-Set(varSolicitor, Blank());
-Set(varSoftDonor, Blank());
-UpdateContext({
-    varTried: false,
-    varSubmissionRef: "",
-    varShowSuccessPopup: false,
-    varEditLineId: 0,
-    varLineError: "",
-    varPledgeEditLineId: 0,
-    varPledgeLineError: "",
-    varPledgeOwnerId: "",
-    varPledgeOwnerName: "",
-    varEditSoftId: 0,
-    varSoftLineError: "",
-    varScheduleError: "",
-    varScheduledCount: 0
-});
-ClearCollect(colFundLines, {lineId: 0, fund: "", fundLabel: "", amount: 0});
-Clear(colFundLines);
-ClearCollect(colOpenPledges, {Value: "", pledgeId: "", balance: 0});
-Clear(colOpenPledges);
-ClearCollect(colPledgeLines, {lineId: 0, pledgeId: "", pledgeLabel: "", constituentId: "", constituentName: "", balance: 0, amount: 0});
-Clear(colPledgeLines);
-ClearCollect(colSoftCredits, {lineId: 0, constituentId: "", constituentName: "", amount: 0});
-Clear(colSoftCredits);
-ClearCollect(colInstallments, {seq: 0, due: Today(), amount: 0});
-Clear(colInstallments);
+    // 4. Screen state; colFundLines holds the lines of a gift split across several funds
+    Set(varDonor, {state: "", systemId: "", lookupId: "", name: "", message: ""});
+    Set(varSolicitor, Blank());
+    Set(varSoftDonor, Blank());
+    UpdateContext({
+        varTried: false,
+        varSubmissionRef: "",
+        varShowSuccessPopup: false,
+        varEditLineId: 0,
+        varLineError: "",
+        varPledgeEditLineId: 0,
+        varPledgeLineError: "",
+        varPledgeOwnerId: "",
+        varPledgeOwnerName: "",
+        varEditSoftId: 0,
+        varSoftLineError: "",
+        varScheduleError: "",
+        varScheduledCount: 0
+    });
+    ClearCollect(colFundLines, {lineId: 0, fund: "", fundLabel: "", amount: 0});
+    Clear(colFundLines);
+    ClearCollect(colOpenPledges, {Value: "", pledgeId: "", balance: 0});
+    Clear(colOpenPledges);
+    ClearCollect(colPledgeLines, {lineId: 0, pledgeId: "", pledgeLabel: "", constituentId: "", constituentName: "", balance: 0, amount: 0});
+    Clear(colPledgeLines);
+    ClearCollect(colSoftCredits, {lineId: 0, constituentId: "", constituentName: "", amount: 0});
+    Clear(colSoftCredits);
+    ClearCollect(colInstallments, {seq: 0, due: Today(), amount: 0});
+    Clear(colInstallments);
 
-// 5. A prefilled donor is looked up right away (same lookup as the Lookup button, #2 contract)
-If(!IsBlank(varPaymentRecord),
-    With({typedId: Trim(varPaymentRecord.'Constituent ID')},
-        If(IsMatch(typedId, "\d{7}"),
-            Set(varDonor, IfError(
-                With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: "lookup_id"}).value, lookup_id = typedId)},
-                    Switch(CountRows(r),
-                        0, {state: "notfound", systemId: "", lookupId: "", name: "", message: "No donor with this Constituent ID. Check the number."},
-                        1, {state: "found", systemId: Text(First(r).id), lookupId: First(r).lookup_id, name: First(r).name, message: ""},
-                        {state: "error", systemId: "", lookupId: "", name: "", message: "Several donors match. Contact Gift Processing."})),
-                {state: "error", systemId: "", lookupId: "", name: "", message: "Donor lookup unavailable. Try again in a moment."})))));
-Set(varNewIndividualUrl, "[https://example.org/new-individual](https://example.org/new-individual)");
-Set(varNewOrganizationUrl, "[https://example.org/new-organization](https://example.org/new-organization)")
+    // 4b. Load returned submission and its child lines in correction mode (#76)
+    Set(varCorrection, If(IsBlank(varSubmissionIdParam), Blank(),
+        LookUp('MCHF Submissions', ID = IfError(Value(varSubmissionIdParam), -1))));
+    Set(varCorrectionError, If(
+        IsBlank(varSubmissionIdParam), "",
+        IsBlank(varCorrection) || Lower(varCorrection.Author.Email) <> Lower(User().Email),
+            "You can't open this submission: it isn't one of yours.",
+        varCorrection.'Processing status'.Value <> "Needs Information",
+            varCorrection.Title & " is now " & varCorrection.'Processing status'.Value
+                & ". Only a returned submission can be corrected.",
+        ""));
+    If(!IsBlank(varCorrectionError), Set(varCorrection, Blank()));
+    If(!IsBlank(varCorrection),
+        ClearCollect(colFundLines, ForAll(Filter('MCHF Fund Lines',
+            'Submission Reference' = varCorrection.Title) As l,
+            {lineId: l.ID, fund: l.Title, fundLabel: Coalesce(LookUp(colFunds, code = l.Title).Value, l.Title),
+             amount: l.Amount}));
+        ClearCollect(colSoftCredits, ForAll(Filter('MCHF - Soft Credits',
+            'Submission Reference' = varCorrection.Title) As l,
+            {lineId: l.ID, constituentId: l.'Constituent ID', constituentName: l.'Constituent Name',
+             amount: l.Amount}));
+        ClearCollect(colPledgeLines, ForAll(Filter('MCHF - Pledge Payments',
+            'Submission Reference' = varCorrection.Title) As l,
+            {lineId: l.ID, pledgeId: l.'Pledge ID', pledgeLabel: "#" & l.'Pledge ID' & " · balance "
+             & Text(l.'Pledge Balance', "0.00") & " $",
+             constituentId: l.'Pledge Constituent ID', constituentName: l.'Pledge Constituent Name',
+             balance: l.'Pledge Balance', amount: l.Amount}));
+        ClearCollect(colInstallments, ForAll(Sort(Filter('MCHF - Pledge Installments',
+            'Submission Reference' = varCorrection.Title), 'Installment Number') As l,
+            {seq: l.'Installment Number', due: l.'Due Date', amount: l.Amount}));
+        UpdateContext({varScheduledCount: CountRows(colInstallments)}));
+    Set(varCorrectionSplit, !IsBlank(varCorrection) && CountRows(colFundLines) > 1);
 
-```
+    // 4c. Verify saved solicitor when opening a returned submission (#76)
+    If(!IsBlank(Trim(varCorrection.'Assigned Solicitor')),
+        With({typedId: Trim(varCorrection.'Assigned Solicitor')},
+            If(!IsMatch(typedId, "\d{7}"),
+                Set(varSolicitor, {state: "invalid", name: "", message: "Enter the solicitor's 7-digit Constituent ID."}),
+                Set(varSolicitor, IfError(
+                    With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: "lookup_id", include_inactive: true}).value, lookup_id = typedId)},
+                        If(CountRows(r) <> 1,
+                            {state: "notfound", name: "", message: "No solicitor with this ID."},
+                            First(r).fundraiser_status = "Active" && !First(r).inactive,
+                            {state: "found", name: First(r).name, message: ""},
+                            {state: "refused", name: First(r).name, message: First(r).name & " is not an active solicitor."}
+                        )
+                    ),
+                    {state: "error", name: "", message: "Solicitor check unavailable. Try again in a moment."}
+                ))
+            )
+        )
+    );
 
-### New donor (#25)
+    // 5. A prefilled donor is looked up right away (same lookup as the Lookup button, #2 contract, #76)
+    If(!IsBlank(varPaymentRecord) || !IsBlank(varCorrection),
+        With({typedId: Trim(Coalesce(varCorrection.'Constituent ID', varPaymentRecord.'Constituent ID'))},
+            If(IsMatch(typedId, "\d{7}"),
+                Set(varDonor, IfError(
+                    With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: "lookup_id"}).value, lookup_id = typedId)},
+                        Switch(CountRows(r),
+                            0, {state: "notfound", systemId: "", lookupId: "", name: "", message: "No donor with this Constituent ID. Check the number."},
+                            1, {state: "found", systemId: Text(First(r).id), lookupId: First(r).lookup_id, name: First(r).name, message: ""},
+                            {state: "error", systemId: "", lookupId: "", name: "", message: "Several donors match. Contact Gift Processing."})),
+                    {state: "error", systemId: "", lookupId: "", name: "", message: "Donor lookup unavailable. Try again in a moment."})))));
+    Set(varNewIndividualUrl, "https://example.org/new-individual");
+    Set(varNewOrganizationUrl, "https://example.org/new-organization")
+
+### Correction mode banner & header (#76)
+
+| Control | Property | Formula |
+|---|---|---|
+| `lblHeader` | `Text` | `If(IsBlank(varCorrection), "MCHF - Saisie des dons (Gift Coding Form)", "Correct " & varCorrection.Title)` |
+| `lblCorrection` | `Visible` | `!IsBlank(varSubmissionIdParam)` |
+| `lblCorrection` | `Text` | `If(IsBlank(varCorrectionError), "Returned by Gift Processing: " & varCorrection.'Review Comment', varCorrectionError)` |
+| `lblCorrection` | `Color` | `If(IsBlank(varCorrectionError), RGBA(15, 108, 101, 1), Color.Red)` |
+| `lblCorrection` | `Fill` | `If(IsBlank(varCorrectionError), RGBA(232, 244, 242, 1), RGBA(253, 237, 236, 1))` |
+| `btnSubmit` | `DisplayMode` | `If(IsBlank(varSubmissionIdParam), DisplayMode.Edit, DisplayMode.Disabled)` |
+
+### New donor (#25, #76)
 
 | Control | Property | Formula |
 |---|---|---|
 | `lblNewDonator` | `Text` | `"Is this a new donor?"` |
 | `rdoNewDonor` | `Items` | `["No", "Yes"]` |
-| `rdoNewDonor` | `Default` | `"No"` |
+| `rdoNewDonor` | `Default` | `If(varCorrection.'New Donor', "Yes", "No")` |
 | `rdoNewDonor` | `OnChange` | `Set(varDonor, Blank()); Reset(txtConstituentId); Reset(txtNewDonorName)` |
 | `conNewDonor` | `Visible` | `rdoNewDonor.Selected.Value = "Yes"` |
 | `btnNewIndividual` | `OnSelect` | `Launch(varNewIndividualUrl)` |
 | `btnNewOrganization` | `OnSelect` | `Launch(varNewOrganizationUrl)` |
+| `txtNewDonorName` | `Default` | `If(varCorrection.'New Donor', varCorrection.'Constituent Name', "")` |
 | `txtNewDonorName` | `HintText` | `"Donor name, as on the cheque"` |
 | `lblDonatorID`, `txtConstituentId`, `btnSearchDonor` | `Visible` | `rdoNewDonor.Selected.Value = "No"` |
 
@@ -288,50 +361,46 @@ Label the buttons “New individual donor form” and “New organization donor 
 
 ### `btnSearchDonor.OnSelect`
 
-```powerfx
-With({typedId: Trim(txtConstituentId.Text)},
-    If(!IsMatch(typedId, "\d{7}"),
-        Set(varDonor, {state: "invalid", systemId: "", lookupId: "", name: "", message: "Enter the 7-digit Constituent ID."}),
-        Set(varDonor, IfError(
-            With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: "lookup_id"}).value, lookup_id = typedId)},
-                Switch(CountRows(r),
-                    0, {state: "notfound", systemId: "", lookupId: "", name: "", message: "No donor with this Constituent ID. Check the number."},
-                    1, {state: "found", systemId: Text(First(r).id), lookupId: First(r).lookup_id, name: First(r).name, message: ""},
-                    {state: "error", systemId: "", lookupId: "", name: "", message: "Several donors match. Contact Gift Processing."})),
-            {state: "error", systemId: "", lookupId: "", name: "", message: "Donor lookup unavailable. Try again in a moment."}))));
-Refresh('MCHF - Payment Log');
-ClearCollect(
-    colSameDonor,
-    ForAll(
-        Filter(
-            'MCHF - Payment Log',
-            'Constituent ID' = varDonor.lookupId && Status.Value = "Unclaimed"
-        ),
-        {
-            ID: ThisRecord.ID,
-            Reference: ThisRecord.Reference,
-            'Gift Amount': ThisRecord.'Gift Amount',
-            'Gift Date': ThisRecord.'Gift Date',
-            'Payment Type': ThisRecord.'Payment Type'
-        }
-    )
-);
-Set(varSameDonorDone, false)
-```
+    With({typedId: Trim(txtConstituentId.Text)},
+        If(!IsMatch(typedId, "\d{7}"),
+            Set(varDonor, {state: "invalid", systemId: "", lookupId: "", name: "", message: "Enter the 7-digit Constituent ID."}),
+            Set(varDonor, IfError(
+                With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: "lookup_id"}).value, lookup_id = typedId)},
+                    Switch(CountRows(r),
+                        0, {state: "notfound", systemId: "", lookupId: "", name: "", message: "No donor with this Constituent ID. Check the number."},
+                        1, {state: "found", systemId: Text(First(r).id), lookupId: First(r).lookup_id, name: First(r).name, message: ""},
+                        {state: "error", systemId: "", lookupId: "", name: "", message: "Several donors match. Contact Gift Processing."})),
+                {state: "error", systemId: "", lookupId: "", name: "", message: "Donor lookup unavailable. Try again in a moment."}))));
+    Refresh('MCHF - Payment Log');
+    ClearCollect(
+        colSameDonor,
+        ForAll(
+            Filter(
+                'MCHF - Payment Log',
+                'Constituent ID' = varDonor.lookupId && Status.Value = "Unclaimed"
+            ),
+            {
+                ID: ThisRecord.ID,
+                Reference: ThisRecord.Reference,
+                'Gift Amount': ThisRecord.'Gift Amount',
+                'Gift Date': ThisRecord.'Gift Date',
+                'Payment Type': ThisRecord.'Payment Type'
+            }
+        )
+    );
+    Set(varSameDonorDone, false)
 
 `txtConstituentId.OnChange`:
 
-```powerfx
-Set(varDonor, Blank())
-```
+    Set(varDonor, Blank())
 
-### Same-donor check (#26)
+### Same-donor check (#26, #76)
 
-After a successful donor lookup on a blank form, show the donor’s Unclaimed payments. The lookup above refreshes the Payment Log and copies the payment ID and four display fields into `colSameDonor`. Each new lookup resets the dismissal flag.
+After a successful donor lookup on a blank form, show the donor’s Unclaimed payments. The lookup above refreshes the Payment Log and copies the payment ID and four display fields into `colSameDonor`. Each new lookup resets the dismissal flag. `&& IsBlank(varCorrection)` prevents claiming an unrelated payment during a correction.
 
 | Control | Property | Formula |
 |---|---|---|
-| `conSameDonor` | `Visible` | `varDonor.state = "found" && IsBlank(varPaymentRecord) && !varSameDonorDone && !IsEmpty(colSameDonor)` |
+| `conSameDonor` | `Visible` | `varDonor.state = "found" && IsBlank(varPaymentRecord) && !varSameDonorDone && !IsEmpty(colSameDonor) && IsBlank(varCorrection)` |
 | `lblSameDonor` | `Text` | `"This donor has payments waiting to be claimed. Is one of them your gift?"` |
 | `galSameDonor` | `Items` | `colSameDonor` |
 | `lblSameReference` | `Text` | `ThisItem.Reference` |
@@ -346,131 +415,122 @@ Place the four payment labels and `btnClaimThis` inside the gallery row. Place t
 
 `btnClaimThis.OnSelect` refreshes the list and looks up the selected payment by ID. A successful claim stores the updated record in `varPaymentRecord`, which supplies the existing field defaults and the payment reference on Submit.
 
-```powerfx
-With(
-    {paymentIdToClaim: ThisItem.ID},
-    IfError(
-        Refresh('MCHF - Payment Log');
-        With(
-            {current: LookUp('MCHF - Payment Log', ID = paymentIdToClaim)},
-            If(
-                IsBlank(current),
-                Notify("This payment no longer exists.", NotificationType.Error);
-                Remove(colSameDonor, ThisItem),
-                current.Status.Value <> "Unclaimed",
-                Notify(
-                    If(
-                        current.Status.Value = "Claimed" && !IsBlank(current.'Claimed By Name'),
-                        "Already claimed by " & current.'Claimed By Name' & ".",
-                        "This payment is no longer Unclaimed."
-                    ) & " Choose another payment or continue without it.",
-                    NotificationType.Error
-                );
-                Remove(colSameDonor, ThisItem),
-                With(
-                    {
-                        claimed: Patch(
-                            'MCHF - Payment Log',
-                            current,
-                            {
-                                Status: {Value: "Claimed"},
-                                'Claimed By Name': User().FullName,
-                                'Claimed By Email': User().Email,
-                                'Claimed At': Now()
-                            }
-                        )
-                    },
-                    Set(varPaymentRecord, claimed);
-                    Set(varSameDonorDone, true);
+    With(
+        {paymentIdToClaim: ThisItem.ID},
+        IfError(
+            Refresh('MCHF - Payment Log');
+            With(
+                {current: LookUp('MCHF - Payment Log', ID = paymentIdToClaim)},
+                If(
+                    IsBlank(current),
+                    Notify("This payment no longer exists.", NotificationType.Error);
+                    Remove(colSameDonor, ThisItem),
+                    current.Status.Value <> "Unclaimed",
                     Notify(
-                        "Payment " & claimed.Reference & " claimed. The form now shows it.",
-                        NotificationType.Success
+                        If(
+                            current.Status.Value = "Claimed" && !IsBlank(current.'Claimed By Name'),
+                            "Already claimed by " & current.'Claimed By Name' & ".",
+                            "This payment is no longer Unclaimed."
+                        ) & " Choose another payment or continue without it.",
+                        NotificationType.Error
+                    );
+                    Remove(colSameDonor, ThisItem),
+                    With(
+                        {
+                            claimed: Patch(
+                                'MCHF - Payment Log',
+                                current,
+                                {
+                                    Status: {Value: "Claimed"},
+                                    'Claimed By Name': User().FullName,
+                                    'Claimed By Email': User().Email,
+                                    'Claimed At': Now()
+                                }
+                            )
+                        },
+                        Set(varPaymentRecord, claimed);
+                        Set(varSameDonorDone, true);
+                        Notify(
+                            "Payment " & claimed.Reference & " claimed. The form now shows it.",
+                            NotificationType.Success
+                        )
                     )
                 )
+            ),
+            Notify(
+                "The claim could not finish. Check the Payment Log before retrying.",
+                NotificationType.Error
             )
-        ),
-        Notify(
-            "The claim could not finish. Check the Payment Log before retrying.",
-            NotificationType.Error
         )
     )
-)
-```
 
 ### `btnCheckSolicitor.OnSelect`
 
-```powerfx
-With({typedId: Trim(txtSolicitor.Text)},
-  If(IsBlank(typedId),
-    Set(varSolicitor, Blank()),
-    !IsMatch(typedId, "\d{7}"),
-    Set(varSolicitor, {state: "invalid", name: "", message: "Enter the solicitor's 7-digit Constituent ID."}),
-    Set(varSolicitor, IfError(
-      With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: "lookup_id", include_inactive: true}).value, lookup_id = typedId)},
-        If(CountRows(r) <> 1,
-          {state: "notfound", name: "", message: "No solicitor with this ID."},
-          First(r).fundraiser_status = "Active" && !First(r).inactive,
-          {state: "found", name: First(r).name, message: ""},
-          {state: "refused", name: First(r).name, message: First(r).name & " is not an active solicitor."}
-        )
-      ),
-      {state: "error", name: "", message: "Solicitor check unavailable. Try again in a moment."}
-    ))
-  )
-)
-```
+    With({typedId: Trim(txtSolicitor.Text)},
+      If(IsBlank(typedId),
+        Set(varSolicitor, Blank()),
+        !IsMatch(typedId, "\d{7}"),
+        Set(varSolicitor, {state: "invalid", name: "", message: "Enter the solicitor's 7-digit Constituent ID."}),
+        Set(varSolicitor, IfError(
+          With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: "lookup_id", include_inactive: true}).value, lookup_id = typedId)},
+            If(CountRows(r) <> 1,
+              {state: "notfound", name: "", message: "No solicitor with this ID."},
+              First(r).fundraiser_status = "Active" && !First(r).inactive,
+              {state: "found", name: First(r).name, message: ""},
+              {state: "refused", name: First(r).name, message: First(r).name & " is not an active solicitor."}
+            )
+          ),
+          {state: "error", name: "", message: "Solicitor check unavailable. Try again in a moment."}
+        ))
+      )
+    )
 
 `txtSolicitor.OnChange`:
 
-```powerfx
-Set(varSolicitor, Blank())
-```
+    Set(varSolicitor, Blank())
 
-### Tax receipt (#23)
+### Tax receipt (#23, #76)
 
 `txtGiftAmount.OnChange`:
 
-```powerfx
-If(tglTaxReceipt.Value, Reset(txtReceiptAmount))
-```
+    If(tglTaxReceipt.Value, Reset(txtReceiptAmount))
 
 `tglTaxReceipt.OnChange`:
 
-```powerfx
-If(!Self.Value, Reset(txtBenefitAmount); Reset(txtReceiptAmount))
-```
+    If(!Self.Value, Reset(txtBenefitAmount); Reset(txtReceiptAmount))
 
 `txtBenefitAmount.OnChange`:
 
-```powerfx
-Reset(txtReceiptAmount)
-```
+    Reset(txtReceiptAmount)
 
-`txtReceiptAmount.Default`:
+`txtReceiptAmount.Default` (preserves `varCorrection.'Receipt Amount'` in correction mode until gift amount or benefit amount changes):
 
-```powerfx
-If(
-    IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0 &&
-    (IsBlank(Trim(txtBenefitAmount.Text)) || IsMatch(Trim(txtBenefitAmount.Text), "^\d+(\.\d{1,2})?$")),
-    Text(Max(0, Value(txtGiftAmount.Text) - Coalesce(Value(txtBenefitAmount.Text), 0)), "0.00"),
-    ""
-)
-```
+    If(!IsBlank(varCorrection.'Receipt Amount') &&
+        IfError(Value(txtGiftAmount.Text), 0) = varCorrection.'Gift Amount' &&
+        Coalesce(IfError(Value(txtBenefitAmount.Text), -1), 0) = Coalesce(varCorrection.'Benefit Amount', 0),
+        Text(varCorrection.'Receipt Amount', "0.00"),
+        If(
+            IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0 &&
+            (IsBlank(Trim(txtBenefitAmount.Text)) || IsMatch(Trim(txtBenefitAmount.Text), "^\d+(\.\d{1,2})?$")),
+            Text(Max(0, Value(txtGiftAmount.Text) - Coalesce(Value(txtBenefitAmount.Text), 0)), "0.00"),
+            ""
+        )
+    )
 
-### Soft credits (#54)
+### Soft credits (#54, #76)
 
 Add `MCHF - Soft Credits` as an app data source.
 
 | Control | Property | Formula |
 |---|---|---|
-| `tglSoftCredit` | `Default` / `OnChange` | `false`; on `false`, clears `colSoftCredits`, resets `varEditSoftId`, `varSoftLineError`, `varSoftDonor`, `txtSoftId`, and `txtSoftAmount` |
+| `tglSoftCredit` | `Default` / `OnChange` | `Coalesce(varCorrection.'Soft Credit', false)`; on `false`, clears `colSoftCredits`, resets `varEditSoftId`, `varSoftLineError`, `varSoftDonor`, `txtSoftId`, and `txtSoftAmount` |
 | `txtSoftId` | `OnChange` | `Set(varSoftDonor, Blank())` |
 | `btnCheckSoft` | `OnSelect` | Same 7-digit `RENXT.SearchConstituents` lookup as `btnSearchDonor`, storing result in `varSoftDonor` |
 | `btnAddSoft` | `OnSelect` | Validates `varSoftDonor.state = "found" && varSoftDonor.lookupId = Trim(txtSoftId.Text)`, amount > 0, and uniqueness in `colSoftCredits`, then collects or patches `colSoftCredits` |
 | `galSoftCredits` | `Items` | `colSoftCredits` (displays `constituentId`, `constituentName`, `amount`, edit icon `icoEditSoft`, delete icon `icoDeleteSoft`) |
 | `lblErrSoftCredits` | `Text` / `Visible` | `"Add a soft credit, or answer No."` when `varTried && tglSoftCredit.Value && CountRows(colSoftCredits) = 0` |
 
-### Pledge payment (#53)
+### Pledge payment (#53, #76)
 
 Add `MCHF - Pledge Payments` as an app data source. Re-add `MCHF Submissions`
 in Données if Studio still uses a schema without the `Pledge Payment`
@@ -483,7 +543,7 @@ when it is open.
 
 | Control | Settings |
 |---|---|
-| `tglPledgePayment` / `lblPledgePayment` | Default `false`. Label: Is this a pledge payment? |
+| `tglPledgePayment` / `lblPledgePayment` | Default `Coalesce(varCorrection.'Pledge Payment', false)`. Label: Is this a pledge payment? |
 | `txtPledgeConstituent` | Default `Coalesce(varDonor.lookupId, "")`. Accepts a different seven-digit constituent ID for a third-party pledge. |
 | `btnFindPledges` | Find open pledges. Uses a separate constituent lookup and leaves the gift's donor unchanged. |
 | `ddPledge` | Items `colOpenPledges`. Default `"Choose an open pledge"`. Its `Value` field displays the pledge ID, date, original amount and remaining balance. |
@@ -499,33 +559,9 @@ To change the pledge on a line, delete the line and add the replacement.
 Initialize the pledge collections and state in `Screen1.OnVisible`
 immediately after `Clear(colFundLines);`:
 
-```powerfx
-ClearCollect(colOpenPledges, {Value: "", pledgeId: "", balance: 0});
-Clear(colOpenPledges);
-ClearCollect(colPledgeLines, {lineId: 0, pledgeId: "", pledgeLabel: "", constituentId: "", constituentName: "", balance: 0, amount: 0});
-Clear(colPledgeLines);
-UpdateContext({
-    varPledgeEditLineId: 0,
-    varPledgeLineError: "",
-    varPledgeOwnerId: "",
-    varPledgeOwnerName: ""
-});
-```
-
-`txtPledgeConstituent.OnChange`
-
-```powerfx
-Clear(colOpenPledges);
-Reset(ddPledge);
-UpdateContext({varPledgeOwnerId: "", varPledgeOwnerName: "", varPledgeLineError: ""})
-```
-
-`tglPledgePayment.OnChange`
-
-```powerfx
-If(
-    !Self.Value,
+    ClearCollect(colOpenPledges, {Value: "", pledgeId: "", balance: 0});
     Clear(colOpenPledges);
+    ClearCollect(colPledgeLines, {lineId: 0, pledgeId: "", pledgeLabel: "", constituentId: "", constituentName: "", balance: 0, amount: 0});
     Clear(colPledgeLines);
     UpdateContext({
         varPledgeEditLineId: 0,
@@ -533,164 +569,172 @@ If(
         varPledgeOwnerId: "",
         varPledgeOwnerName: ""
     });
-    Reset(txtPledgeConstituent);
+
+`txtPledgeConstituent.OnChange`
+
+    Clear(colOpenPledges);
     Reset(ddPledge);
-    Reset(txtPledgeAmount)
-)
-```
+    UpdateContext({varPledgeOwnerId: "", varPledgeOwnerName: "", varPledgeLineError: ""})
+
+`tglPledgePayment.OnChange`
+
+    If(
+        !Self.Value,
+        Clear(colOpenPledges);
+        Clear(colPledgeLines);
+        UpdateContext({
+            varPledgeEditLineId: 0,
+            varPledgeLineError: "",
+            varPledgeOwnerId: "",
+            varPledgeOwnerName: ""
+        });
+        Reset(txtPledgeConstituent);
+        Reset(ddPledge);
+        Reset(txtPledgeAmount)
+    )
 
 `btnFindPledges.OnSelect`
 
-```powerfx
-Clear(colOpenPledges); Reset(ddPledge); UpdateContext({varPledgeOwnerId: "", varPledgeOwnerName: "", varPledgeLineError: ""});  With(
-    {typedId: Trim(txtPledgeConstituent.Text)},
-    If(
-        !IsMatch(typedId, "\d{7}"),
-        UpdateContext({varPledgeLineError: "Enter the 7-digit Constituent ID."}),
-        IfError(
-            With(
-                {
-                    matches: Filter(
-                        RENXT.SearchConstituents(typedId, {search_field: "lookup_id"}).value,
-                        lookup_id = typedId
-                    )
-                },
-                Switch(
-                    CountRows(matches),
-                    0, UpdateContext({
-                        varPledgeLineError: "No donor with this Constituent ID. Check the number."
-                    }),
-                    1,
-                    With(
-                        {owner: First(matches)},
-                        With(
-                            {
-                                openPledges: Filter(
-                                    RENXT.ListGifts({
-                                        constituent_id: Text(owner.id),
-                                        gift_type: "Pledge"
-                                    }).value,
-                                    balance.value > 0
-                                )
-                            },
-                            If(
-                                IsEmpty(openPledges),
-                                UpdateContext({
-                                    varPledgeLineError: "No open pledge for this constituent."
-                                }),
-                                UpdateContext({
-                                    varPledgeOwnerId: owner.lookup_id,
-                                    varPledgeOwnerName: owner.name
-                                });
-                                ClearCollect(
-                                    colOpenPledges,
-                                    {Value: "Choose an open pledge", pledgeId: "", balance: 0}
-                                );
-                                ForAll(
-                                   openPledges As pledge,
-                                   Collect(
-                                       colOpenPledges,
-                                       {
-                                           Value: "#" & Text(pledge.id) & " · " & Left(Text(pledge.date), 10) &
-                                               " · " & Text(pledge.amount.value, "0.00") &
-                                               " $ · balance " & Text(pledge.balance.value, "0.00") & " $",
-                                           pledgeId: Text(pledge.id),
-                                           balance: pledge.balance.value
-                                       }
-                                   );
-                                   true
-                               );
-                                Reset(ddPledge)
-                            )
+    Clear(colOpenPledges); Reset(ddPledge); UpdateContext({varPledgeOwnerId: "", varPledgeOwnerName: "", varPledgeLineError: ""});  With(
+        {typedId: Trim(txtPledgeConstituent.Text)},
+        If(
+            !IsMatch(typedId, "\d{7}"),
+            UpdateContext({varPledgeLineError: "Enter the 7-digit Constituent ID."}),
+            IfError(
+                With(
+                    {
+                        matches: Filter(
+                            RENXT.SearchConstituents(typedId, {search_field: "lookup_id"}).value,
+                            lookup_id = typedId
                         )
-                    ),
-                    UpdateContext({
-                        varPledgeLineError: "Several donors match. Contact Gift Processing."
-                    })
-                )
-            ),
-            UpdateContext({
-                varPledgeLineError: "Donor or pledge lookup unavailable. Try again in a moment."
-            })
-        )
-    ) )
-```
+                    },
+                    Switch(
+                        CountRows(matches),
+                        0, UpdateContext({
+                            varPledgeLineError: "No donor with this Constituent ID. Check the number."
+                        }),
+                        1,
+                        With(
+                            {owner: First(matches)},
+                            With(
+                                {
+                                    openPledges: Filter(
+                                        RENXT.ListGifts({
+                                            constituent_id: Text(owner.id),
+                                            gift_type: "Pledge"
+                                        }).value,
+                                        balance.value > 0
+                                    )
+                                },
+                                If(
+                                    IsEmpty(openPledges),
+                                    UpdateContext({
+                                        varPledgeLineError: "No open pledge for this constituent."
+                                    }),
+                                    UpdateContext({
+                                        varPledgeOwnerId: owner.lookup_id,
+                                        varPledgeOwnerName: owner.name
+                                    });
+                                    ClearCollect(
+                                        colOpenPledges,
+                                        {Value: "Choose an open pledge", pledgeId: "", balance: 0}
+                                    );
+                                    ForAll(
+                                       openPledges As pledge,
+                                       Collect(
+                                           colOpenPledges,
+                                           {
+                                               Value: "#" & Text(pledge.id) & " · " & Left(Text(pledge.date), 10) &
+                                                   " · " & Text(pledge.amount.value, "0.00") &
+                                                   " $ · balance " & Text(pledge.balance.value, "0.00") & " $",
+                                               pledgeId: Text(pledge.id),
+                                               balance: pledge.balance.value
+                                           }
+                                       );
+                                       true
+                                   );
+                                    Reset(ddPledge)
+                                )
+                            )
+                        ),
+                        UpdateContext({
+                            varPledgeLineError: "Several donors match. Contact Gift Processing."
+                        })
+                    )
+                ),
+                UpdateContext({
+                    varPledgeLineError: "Donor or pledge lookup unavailable. Try again in a moment."
+                })
+            )
+        ) )
 
 `txtPledgeAmount.Default`:
 
-```powerfx
-If(varPledgeEditLineId = 0, "", Text(LookUp(colPledgeLines, lineId = varPledgeEditLineId).amount, "0.00"))
-```
+    If(varPledgeEditLineId = 0, "", Text(LookUp(colPledgeLines, lineId = varPledgeEditLineId).amount, "0.00"))
 
 `btnAddPledgeLine.OnSelect`
 
-```powerfx
-With(
-    {
-        enteredAmount: Trim(txtPledgeAmount.Text),
-        paid: IfError(Value(Trim(txtPledgeAmount.Text)), 0),
-        existingLine: LookUp(colPledgeLines, lineId = varPledgeEditLineId)
-    },
     With(
         {
-            pledgeId: If(varPledgeEditLineId = 0, ddPledge.Selected.pledgeId, existingLine.pledgeId),
-            pledgeBalance: If(varPledgeEditLineId = 0, ddPledge.Selected.balance, existingLine.balance)
+            enteredAmount: Trim(txtPledgeAmount.Text),
+            paid: IfError(Value(Trim(txtPledgeAmount.Text)), 0),
+            existingLine: LookUp(colPledgeLines, lineId = varPledgeEditLineId)
         },
-        If(
-            IsBlank(pledgeId) ||
-                (varPledgeEditLineId = 0 && varPledgeOwnerId <> Trim(txtPledgeConstituent.Text)),
-            UpdateContext({varPledgeLineError: "Choose an open pledge."}),
-             !IsMatch(enteredAmount, "^\d+(\.\d{1,2})?$") || paid <= 0,
-            UpdateContext({
-                varPledgeLineError: "Enter the amount paid on this pledge, for example 100.00."
-            }),
-             paid > pledgeBalance,
-            UpdateContext({
-                varPledgeLineError: "The amount is above this pledge's balance (" &
-                    Text(pledgeBalance, "0.00") & " $)."
-            }),
-             varPledgeEditLineId = 0 &&
-                !IsBlank(LookUp(colPledgeLines As line, line.pledgeId = ddPledge.Selected.pledgeId)),
-            UpdateContext({
-                varPledgeLineError: "This pledge is already in the list: edit its line."
-            }),
-             If(
-                varPledgeEditLineId = 0,
-                Collect(
-                    colPledgeLines,
-                    {
-                        lineId: Coalesce(Max(colPledgeLines, lineId), 0) + 1,
-                        pledgeId: pledgeId,
-                        pledgeLabel: ddPledge.Selected.Value,
-                        constituentId: varPledgeOwnerId,
-                        constituentName: varPledgeOwnerName,
-                        balance: pledgeBalance,
-                        amount: paid
-                    }
-                ),
-                Patch(colPledgeLines, existingLine, {amount: paid})
-            );
-            UpdateContext({varPledgeEditLineId: 0, varPledgeLineError: ""});
-            Reset(ddPledge);
-            Reset(txtPledgeAmount)
-        )
-    ) )
-```
+        With(
+            {
+                pledgeId: If(varPledgeEditLineId = 0, ddPledge.Selected.pledgeId, existingLine.pledgeId),
+                pledgeBalance: If(varPledgeEditLineId = 0, ddPledge.Selected.balance, existingLine.balance)
+            },
+            If(
+                IsBlank(pledgeId) ||
+                    (varPledgeEditLineId = 0 && varPledgeOwnerId <> Trim(txtPledgeConstituent.Text)),
+                UpdateContext({varPledgeLineError: "Choose an open pledge."}),
+                 !IsMatch(enteredAmount, "^\d+(\.\d{1,2})?$") || paid <= 0,
+                UpdateContext({
+                    varPledgeLineError: "Enter the amount paid on this pledge, for example 100.00."
+                }),
+                 paid > pledgeBalance,
+                UpdateContext({
+                    varPledgeLineError: "The amount is above this pledge's balance (" &
+                        Text(pledgeBalance, "0.00") & " $)."
+                }),
+                 varPledgeEditLineId = 0 &&
+                    !IsBlank(LookUp(colPledgeLines As line, line.pledgeId = ddPledge.Selected.pledgeId)),
+                UpdateContext({
+                    varPledgeLineError: "This pledge is already in the list: edit its line."
+                }),
+                 If(
+                    varPledgeEditLineId = 0,
+                    Collect(
+                        colPledgeLines,
+                        {
+                            lineId: Coalesce(Max(colPledgeLines, lineId), 0) + 1,
+                            pledgeId: pledgeId,
+                            pledgeLabel: ddPledge.Selected.Value,
+                            constituentId: varPledgeOwnerId,
+                            constituentName: varPledgeOwnerName,
+                            balance: pledgeBalance,
+                            amount: paid
+                        }
+                    ),
+                    Patch(colPledgeLines, existingLine, {amount: paid})
+                );
+                UpdateContext({varPledgeEditLineId: 0, varPledgeLineError: ""});
+                Reset(ddPledge);
+                Reset(txtPledgeAmount)
+            )
+        ) )
 
 `icoEditPledgeLine.OnSelect`
 
-```powerfx
-UpdateContext({varPledgeEditLineId: ThisItem.lineId, varPledgeLineError: ""}); Reset(txtPledgeAmount)
-```
+    UpdateContext({varPledgeEditLineId: ThisItem.lineId, varPledgeLineError: ""}); Reset(txtPledgeAmount)
 
 `icoDeletePledgeLine.OnSelect`
 
-```powerfx
-If(
-    varPledgeEditLineId = ThisItem.lineId,
-    UpdateContext({varPledgeEditLineId: 0});
-    Reset(txtPledgeAmount) ); Remove(colPledgeLines, ThisItem); UpdateContext({varPledgeLineError: ""})
-```
+    If(
+        varPledgeEditLineId = ThisItem.lineId,
+        UpdateContext({varPledgeEditLineId: 0});
+        Reset(txtPledgeAmount) ); Remove(colPledgeLines, ThisItem); UpdateContext({varPledgeLineError: ""})
 
 Add these red validation labels:
 
@@ -713,80 +757,74 @@ A final cash pledge payment links to the $100 pledge and fully pays it.
 Each run creates a fresh set of test data in the shared simulator.
 Enable the manual flow in Équipe after merging the change request.
 
-### Annual pledge installment schedule (#55)
+### Annual pledge installment schedule (#55, #76)
 
 Add `MCHF - Pledge Installments` as an app data source.
 
 | Control | Settings |
 |---|---|
-| `txtInstallmentCount` | Integer `1` to `5`. Visible when `ddGiftType.Selected.code = "Pledge" && !tglPledgePayment.Value`. |
+| `txtInstallmentCount` | Integer `1` to `5`. `Default`: `If(IsBlank(varCorrection.'Installment Count'), "", Text(varCorrection.'Installment Count'))`. Visible when `ddGiftType.Selected.code = "Pledge" && !tglPledgePayment.Value`. |
 | `ddFrequency` | `Items`: `["Annual"]`, `Default`: `"Annual"`. Visible when `ddGiftType.Selected.code = "Pledge" && !tglPledgePayment.Value`. |
-| `dpFirstInstallment` | Date picker for the first scheduled installment (`DefaultDate`: `Blank()`). |
+| `dpFirstInstallment` | Date picker for the first scheduled installment (`DefaultDate`: `varCorrection.'First Installment Date'`). |
 | `btnBuildSchedule` | `"Build schedule"`. Rebuilds `colInstallments` and overwrites manual edits. |
 | `galInstallments` | `Items`: `colInstallments`. Displays `"#" & Text(ThisItem.seq)`, `Text(ThisItem.due, "yyyy-mm-dd")`, and editable `txtInstAmount` (`Default`: `Text(ThisItem.amount, "0.00")`). |
 | `lblInstallmentsTotal` | `"Total scheduled: " & Text(Sum(colInstallments, amount), "$#,##0.00") & If(IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0, " / " & Text(Value(txtGiftAmount.Text), "$#,##0.00"), "")` |
 
 `ddGiftType.OnChange`:
 
-```powerfx
-Clear(colInstallments);
-UpdateContext({varScheduleError: "", varScheduledCount: 0});
-Reset(txtInstallmentCount);
-Reset(dpFirstInstallment)
-```
+    Clear(colInstallments);
+    UpdateContext({varScheduleError: "", varScheduledCount: 0});
+    Reset(txtInstallmentCount);
+    Reset(dpFirstInstallment)
 
 `btnBuildSchedule.OnSelect`:
 
-```powerfx
-With(
-    {
-        rawN: Trim(txtInstallmentCount.Text),
-        n: IfError(Value(Trim(txtInstallmentCount.Text)), 0),
-        total: IfError(Value(Trim(txtGiftAmount.Text)), 0),
-        first: dpFirstInstallment.SelectedDate
-    },
-    If(
-        !IsMatch(rawN, "^[1-5]$"),
-            UpdateContext({varScheduleError: "Enter a number of installments from 1 to 5."}),
-        IsBlank(first),
-            UpdateContext({varScheduleError: "Choose the first installment date."}),
-        !IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") || total <= 0,
-            UpdateContext({varScheduleError: "Enter a valid gift amount first."}),
-        ClearCollect(
-            colInstallments,
-            ForAll(
-                Sequence(n),
-                {
-                    seq: Value,
-                    due: DateAdd(first, Value - 1, TimeUnit.Years),
-                    amount: If(
-                        Value < n,
-                        RoundDown(total / n, 2),
-                        Round(total - RoundDown(total / n, 2) * (n - 1), 2)
-                    )
-                }
-            )
-        );
-        UpdateContext({varScheduleError: "", varScheduledCount: n})
+    With(
+        {
+            rawN: Trim(txtInstallmentCount.Text),
+            n: IfError(Value(Trim(txtInstallmentCount.Text)), 0),
+            total: IfError(Value(Trim(txtGiftAmount.Text)), 0),
+            first: dpFirstInstallment.SelectedDate
+        },
+        If(
+            !IsMatch(rawN, "^[1-5]$"),
+                UpdateContext({varScheduleError: "Enter a number of installments from 1 to 5."}),
+            IsBlank(first),
+                UpdateContext({varScheduleError: "Choose the first installment date."}),
+            !IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") || total <= 0,
+                UpdateContext({varScheduleError: "Enter a valid gift amount first."}),
+            ClearCollect(
+                colInstallments,
+                ForAll(
+                    Sequence(n),
+                    {
+                        seq: Value,
+                        due: DateAdd(first, Value - 1, TimeUnit.Years),
+                        amount: If(
+                            Value < n,
+                            RoundDown(total / n, 2),
+                            Round(total - RoundDown(total / n, 2) * (n - 1), 2)
+                        )
+                    }
+                )
+            );
+            UpdateContext({varScheduleError: "", varScheduledCount: n})
+        )
     )
-)
-```
 
 `txtInstAmount.OnChange` (inside `galInstallments`):
 
-```powerfx
-Patch(
-    colInstallments,
-    ThisItem,
-    {
-        amount: If(
-            IsMatch(Trim(Self.Text), "^\d+(\.\d{1,2})?$") && Value(Trim(Self.Text)) > 0,
-            Value(Trim(Self.Text)),
-            0
-        )
-    }
-)
-```
+    Patch(
+        colInstallments,
+        ThisItem,
+        {
+            amount: If(
+                IsMatch(Trim(Self.Text), "^\d+(\.\d{1,2})?$") && Value(Trim(Self.Text)) > 0,
+                Value(Trim(Self.Text)),
+                0
+            )
+        }
+    )
 
 Validation labels for the installment schedule:
 
@@ -797,142 +835,140 @@ Validation labels for the installment schedule:
 
 ### `btnSubmit.OnSelect`
 
-```powerfx
-UpdateContext({varTried: true});
-If(
-    ((rdoNewDonor.Selected.Value = "Yes") || (varDonor.state = "found" && varDonor.lookupId = Trim(txtConstituentId.Text))) &&
-    ((rdoNewDonor.Selected.Value = "No") || !IsBlank(Trim(txtNewDonorName.Text))) &&
-    !IsBlank(dpGiftDate.SelectedDate) &&
-    !IsBlank(ddGiftType.Selected.code) &&
-    !IsBlank(ddPaymentType.Selected.code) &&
-    !IsBlank(ddCampaign.Selected.code) &&
-    !IsBlank(ddAppeal.Selected.code) &&
-    (tglSplitFunds.Value || !IsBlank(ddFund.Selected.code)) &&
-    (IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) &&
-    (IsBlank(Trim(txtFees.Text)) || (IsMatch(Trim(txtFees.Text), "^\d+(\.\d{1,2})?$") && (!(IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) || Value(txtFees.Text) <= Value(txtGiftAmount.Text)))) &&
-    (!tglSplitFunds.Value || (CountRows(colFundLines) > 0 && (IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) && Abs(Sum(colFundLines, amount) - Value(txtGiftAmount.Text)) < 0.005)) &&
-    (IsBlank(Trim(txtSolicitor.Text)) || varSolicitor.state = "found") &&
-    (!tglPledgePayment.Value || (ddGiftType.Selected.code = "Pledge Payment" && CountRows(colPledgeLines) > 0 && Abs(Sum(colPledgeLines, amount) - IfError(Value(txtGiftAmount.Text), 0)) < 0.005)) &&
-    (!tglTaxReceipt.Value || (
-        (IsBlank(Trim(txtBenefitAmount.Text)) || (IsMatch(Trim(txtBenefitAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtBenefitAmount.Text) >= 0 && Value(txtBenefitAmount.Text) <= Value(txtGiftAmount.Text))) &&
-        (IsMatch(Trim(txtReceiptAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtReceiptAmount.Text) >= 0 && Value(txtReceiptAmount.Text) <= Value(txtGiftAmount.Text))
-    )) &&
-    (!tglSoftCredit.Value || CountRows(colSoftCredits) > 0) &&
-    (ddGiftType.Selected.code <> "Pledge" || (
-        IsMatch(Trim(txtInstallmentCount.Text), "^[1-5]$") &&
-        !IsBlank(dpFirstInstallment.SelectedDate) &&
-        CountRows(colInstallments) = Value(Trim(txtInstallmentCount.Text)) &&
-        CountRows(Filter(colInstallments, amount <= 0)) = 0 &&
-        Abs(Sum(colInstallments, amount) - IfError(Value(Trim(txtGiftAmount.Text)), 0)) < 0.005
-    )),
-    // 1. Save with a temporary Title, 2. set the reference SUB-00001 from the new ID (#1 data dictionary),
-    // 3. save fund lines, 4. save soft credits, 5. save pledge payment lines, 6. save pledge installments, 7. link the payment.
-    // Stops at the first failure. The submission's Fund is the primary fund: the largest line.
-    With({lines: If(tglSplitFunds.Value, colFundLines,
-            Table({lineId: 1, fund: ddFund.Selected.code, fundLabel: ddFund.Selected.Value, amount: Value(txtGiftAmount.Text)}))},
-    With({created: Patch('MCHF Submissions', Defaults('MCHF Submissions'), {
-            Title: "NEW",
-            'New Donor': (rdoNewDonor.Selected.Value = "Yes"),
-            'Constituent ID': If((rdoNewDonor.Selected.Value = "Yes"), Blank(), varDonor.lookupId),
-            'Constituent Name': If((rdoNewDonor.Selected.Value = "Yes"), Trim(txtNewDonorName.Text), varDonor.name),
-            'Constituent System ID': If((rdoNewDonor.Selected.Value = "Yes"), Blank(), varDonor.systemId),
-            'Payment Type': ddPaymentType.Selected.code,
-            'Gift Date': dpGiftDate.SelectedDate,
-            'Gift Type': ddGiftType.Selected.code,
-            'Pledge Payment': tglPledgePayment.Value,
-            'Soft Credit': tglSoftCredit.Value,
-            'Installment Count': If(ddGiftType.Selected.code = "Pledge", Value(Trim(txtInstallmentCount.Text)), Blank()),
-            'Installment Frequency': If(ddGiftType.Selected.code = "Pledge", "Annual", Blank()),
-            'First Installment Date': If(ddGiftType.Selected.code = "Pledge", dpFirstInstallment.SelectedDate, Blank()),
-            'Gift Amount': Value(txtGiftAmount.Text),
-            Fees: Coalesce(Value(txtFees.Text), 0),
-            'Net Amount': Value(txtGiftAmount.Text) - Coalesce(Value(txtFees.Text), 0),
-            Campaign: ddCampaign.Selected.code,
-            Appeal: ddAppeal.Selected.code,
-            Fund: First(SortByColumns(lines, "amount", SortOrder.Descending)).fund,
-            Package: Trim(txtPackage.Text),
-            'Assigned Solicitor': Trim(txtSolicitor.Text),
-            Notes: txtNotes.Text,
-            'Tax Receipt': tglTaxReceipt.Value,
-            'Receipt Amount': If(tglTaxReceipt.Value, Value(txtReceiptAmount.Text), Blank()),
-            'Benefit Amount': If(tglTaxReceipt.Value && !IsBlank(Trim(txtBenefitAmount.Text)), Value(txtBenefitAmount.Text), Blank()),
-            'Payment Reference': varPaymentRecord.Reference,
-            'Processing status': {Value: "Submitted"}
-        })},
-        With({ref: "SUB-" & Text(created.ID, "00000")},
-            IfError(
-                created,
-                    Notify("The submission was not saved: " & FirstError.Message, NotificationType.Error),
-                Patch('MCHF Submissions', created, {Title: ref}),
-                    Notify("Item " & created.ID & " was saved, but its reference could not be set: " & FirstError.Message, NotificationType.Error),
-                ForAll(lines As line, Patch('MCHF Fund Lines', Defaults('MCHF Fund Lines'), {Title: line.fund, Submission: {Id: created.ID, Value: ref}, 'Submission Reference': ref, Amount: line.amount})),
-                    Notify(ref & " was saved, but its fund lines were not: " & FirstError.Message, NotificationType.Error),
-                If(
-                    tglSoftCredit.Value,
-                    ForAll(
-                        colSoftCredits As sc,
-                        Patch(
-                            'MCHF - Soft Credits',
-                            Defaults('MCHF - Soft Credits'),
-                            {
-                                Title: sc.constituentId,
-                                'Constituent ID': sc.constituentId,
-                                'Constituent Name': sc.constituentName,
-                                Amount: sc.amount,
-                                Submission: {Id: created.ID, Value: ref},
-                                'Submission Reference': ref
-                            }
+    UpdateContext({varTried: true});
+    If(
+        ((rdoNewDonor.Selected.Value = "Yes") || (varDonor.state = "found" && varDonor.lookupId = Trim(txtConstituentId.Text))) &&
+        ((rdoNewDonor.Selected.Value = "No") || !IsBlank(Trim(txtNewDonorName.Text))) &&
+        !IsBlank(dpGiftDate.SelectedDate) &&
+        !IsBlank(ddGiftType.Selected.code) &&
+        !IsBlank(ddPaymentType.Selected.code) &&
+        !IsBlank(ddCampaign.Selected.code) &&
+        !IsBlank(ddAppeal.Selected.code) &&
+        (tglSplitFunds.Value || !IsBlank(ddFund.Selected.code)) &&
+        (IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) &&
+        (IsBlank(Trim(txtFees.Text)) || (IsMatch(Trim(txtFees.Text), "^\d+(\.\d{1,2})?$") && (!(IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) || Value(txtFees.Text) <= Value(txtGiftAmount.Text)))) &&
+        (!tglSplitFunds.Value || (CountRows(colFundLines) > 0 && (IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) && Abs(Sum(colFundLines, amount) - Value(txtGiftAmount.Text)) < 0.005)) &&
+        (IsBlank(Trim(txtSolicitor.Text)) || varSolicitor.state = "found") &&
+        (!tglPledgePayment.Value || (ddGiftType.Selected.code = "Pledge Payment" && CountRows(colPledgeLines) > 0 && Abs(Sum(colPledgeLines, amount) - IfError(Value(txtGiftAmount.Text), 0)) < 0.005)) &&
+        (!tglTaxReceipt.Value || (
+            (IsBlank(Trim(txtBenefitAmount.Text)) || (IsMatch(Trim(txtBenefitAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtBenefitAmount.Text) >= 0 && Value(txtBenefitAmount.Text) <= Value(txtGiftAmount.Text))) &&
+            (IsMatch(Trim(txtReceiptAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtReceiptAmount.Text) >= 0 && Value(txtReceiptAmount.Text) <= Value(txtGiftAmount.Text))
+        )) &&
+        (!tglSoftCredit.Value || CountRows(colSoftCredits) > 0) &&
+        (ddGiftType.Selected.code <> "Pledge" || (
+            IsMatch(Trim(txtInstallmentCount.Text), "^[1-5]$") &&
+            !IsBlank(dpFirstInstallment.SelectedDate) &&
+            CountRows(colInstallments) = Value(Trim(txtInstallmentCount.Text)) &&
+            CountRows(Filter(colInstallments, amount <= 0)) = 0 &&
+            Abs(Sum(colInstallments, amount) - IfError(Value(Trim(txtGiftAmount.Text)), 0)) < 0.005
+        )),
+        // 1. Save with a temporary Title, 2. set the reference SUB-00001 from the new ID (#1 data dictionary),
+        // 3. save fund lines, 4. save soft credits, 5. save pledge payment lines, 6. save pledge installments, 7. link the payment.
+        // Stops at the first failure. The submission's Fund is the primary fund: the largest line.
+        With({lines: If(tglSplitFunds.Value, colFundLines,
+                Table({lineId: 1, fund: ddFund.Selected.code, fundLabel: ddFund.Selected.Value, amount: Value(txtGiftAmount.Text)}))},
+        With({created: Patch('MCHF Submissions', Defaults('MCHF Submissions'), {
+                Title: "NEW",
+                'New Donor': (rdoNewDonor.Selected.Value = "Yes"),
+                'Constituent ID': If((rdoNewDonor.Selected.Value = "Yes"), Blank(), varDonor.lookupId),
+                'Constituent Name': If((rdoNewDonor.Selected.Value = "Yes"), Trim(txtNewDonorName.Text), varDonor.name),
+                'Constituent System ID': If((rdoNewDonor.Selected.Value = "Yes"), Blank(), varDonor.systemId),
+                'Payment Type': ddPaymentType.Selected.code,
+                'Gift Date': dpGiftDate.SelectedDate,
+                'Gift Type': ddGiftType.Selected.code,
+                'Pledge Payment': tglPledgePayment.Value,
+                'Soft Credit': tglSoftCredit.Value,
+                'Installment Count': If(ddGiftType.Selected.code = "Pledge", Value(Trim(txtInstallmentCount.Text)), Blank()),
+                'Installment Frequency': If(ddGiftType.Selected.code = "Pledge", "Annual", Blank()),
+                'First Installment Date': If(ddGiftType.Selected.code = "Pledge", dpFirstInstallment.SelectedDate, Blank()),
+                'Gift Amount': Value(txtGiftAmount.Text),
+                Fees: Coalesce(Value(txtFees.Text), 0),
+                'Net Amount': Value(txtGiftAmount.Text) - Coalesce(Value(txtFees.Text), 0),
+                Campaign: ddCampaign.Selected.code,
+                Appeal: ddAppeal.Selected.code,
+                Fund: First(SortByColumns(lines, "amount", SortOrder.Descending)).fund,
+                Package: Trim(txtPackage.Text),
+                'Assigned Solicitor': Trim(txtSolicitor.Text),
+                Notes: txtNotes.Text,
+                'Tax Receipt': tglTaxReceipt.Value,
+                'Receipt Amount': If(tglTaxReceipt.Value, Value(txtReceiptAmount.Text), Blank()),
+                'Benefit Amount': If(tglTaxReceipt.Value && !IsBlank(Trim(txtBenefitAmount.Text)), Value(txtBenefitAmount.Text), Blank()),
+                'Payment Reference': varPaymentRecord.Reference,
+                'Processing status': {Value: "Submitted"}
+            })},
+            With({ref: "SUB-" & Text(created.ID, "00000")},
+                IfError(
+                    created,
+                        Notify("The submission was not saved: " & FirstError.Message, NotificationType.Error),
+                    Patch('MCHF Submissions', created, {Title: ref}),
+                        Notify("Item " & created.ID & " was saved, but its reference could not be set: " & FirstError.Message, NotificationType.Error),
+                    ForAll(lines As line, Patch('MCHF Fund Lines', Defaults('MCHF Fund Lines'), {Title: line.fund, Submission: {Id: created.ID, Value: ref}, 'Submission Reference': ref, Amount: line.amount})),
+                        Notify(ref & " was saved, but its fund lines were not: " & FirstError.Message, NotificationType.Error),
+                    If(
+                        tglSoftCredit.Value,
+                        ForAll(
+                            colSoftCredits As sc,
+                            Patch(
+                                'MCHF - Soft Credits',
+                                Defaults('MCHF - Soft Credits'),
+                                {
+                                    Title: sc.constituentId,
+                                    'Constituent ID': sc.constituentId,
+                                    'Constituent Name': sc.constituentName,
+                                    Amount: sc.amount,
+                                    Submission: {Id: created.ID, Value: ref},
+                                    'Submission Reference': ref
+                                }
+                            )
                         )
-                    )
-                ),
-                    Notify(ref & " was saved, but its soft credits were not: " & FirstError.Message, NotificationType.Error),
-                If(
-                    tglPledgePayment.Value,
-                    ForAll(
-                        colPledgeLines As pledgeLine,
-                        Patch(
-                            'MCHF - Pledge Payments',
-                            Defaults('MCHF - Pledge Payments'),
-                            {
-                                Title: pledgeLine.pledgeId,
-                                'Pledge ID': pledgeLine.pledgeId,
-                                'Pledge Constituent ID': pledgeLine.constituentId,
-                                'Pledge Constituent Name': pledgeLine.constituentName,
-                                'Pledge Balance': pledgeLine.balance,
-                                Amount: pledgeLine.amount,
-                                Submission: {Id: created.ID, Value: ref},
-                                'Submission Reference': ref
-                            }
+                    ),
+                        Notify(ref & " was saved, but its soft credits were not: " & FirstError.Message, NotificationType.Error),
+                    If(
+                        tglPledgePayment.Value,
+                        ForAll(
+                            colPledgeLines As pledgeLine,
+                            Patch(
+                                'MCHF - Pledge Payments',
+                                Defaults('MCHF - Pledge Payments'),
+                                {
+                                    Title: pledgeLine.pledgeId,
+                                    'Pledge ID': pledgeLine.pledgeId,
+                                    'Pledge Constituent ID': pledgeLine.constituentId,
+                                    'Pledge Constituent Name': pledgeLine.constituentName,
+                                    'Pledge Balance': pledgeLine.balance,
+                                    Amount: pledgeLine.amount,
+                                    Submission: {Id: created.ID, Value: ref},
+                                    'Submission Reference': ref
+                                }
+                            )
                         )
-                    )
-                ),
-                    Notify(ref & " was saved, but its pledge lines were not: " & FirstError.Message, NotificationType.Error),
-                If(
-                    ddGiftType.Selected.code = "Pledge",
-                    ForAll(
-                        colInstallments As inst,
-                        Patch(
-                            'MCHF - Pledge Installments',
-                            Defaults('MCHF - Pledge Installments'),
-                            {
-                                Title: Text(inst.seq),
-                                'Installment Number': inst.seq,
-                                'Due Date': inst.due,
-                                Amount: inst.amount,
-                                Submission: {Id: created.ID, Value: ref},
-                                'Submission Reference': ref
-                            }
+                    ),
+                        Notify(ref & " was saved, but its pledge lines were not: " & FirstError.Message, NotificationType.Error),
+                    If(
+                        ddGiftType.Selected.code = "Pledge",
+                        ForAll(
+                            colInstallments As inst,
+                            Patch(
+                                'MCHF - Pledge Installments',
+                                Defaults('MCHF - Pledge Installments'),
+                                {
+                                    Title: Text(inst.seq),
+                                    'Installment Number': inst.seq,
+                                    'Due Date': inst.due,
+                                    Amount: inst.amount,
+                                    Submission: {Id: created.ID, Value: ref},
+                                    'Submission Reference': ref
+                                }
+                            )
                         )
-                    )
-                ),
-                    Notify(ref & " was saved, but its pledge installments were not: " & FirstError.Message, NotificationType.Error),
-                If(!IsBlank(varPaymentRecord), Patch('MCHF - Payment Log', varPaymentRecord, {'Submission Reference': ref})),
-                    Notify(ref & " was saved, but the payment could not be linked to it: " & FirstError.Message, NotificationType.Error),
-                UpdateContext({varSubmissionRef: ref, varShowSuccessPopup: true, varTried: false});
-                Notify("Soumission réussie. Référence : " & ref, NotificationType.Success))))),
-    Notify("Some fields need your attention.", NotificationType.Error)
-)
-```
+                    ),
+                        Notify(ref & " was saved, but its pledge installments were not: " & FirstError.Message, NotificationType.Error),
+                    If(!IsBlank(varPaymentRecord), Patch('MCHF - Payment Log', varPaymentRecord, {'Submission Reference': ref})),
+                        Notify(ref & " was saved, but the payment could not be linked to it: " & FirstError.Message, NotificationType.Error),
+                    UpdateContext({varSubmissionRef: ref, varShowSuccessPopup: true, varTried: false});
+                    Notify("Soumission réussie. Référence : " & ref, NotificationType.Success))))),
+        Notify("Some fields need your attention.", NotificationType.Error)
+    )
 
 `IfError(Value1, Fallback1, Value2, Fallback2, …, DefaultResult)` evaluates the
 values in order and stops at the first error, returning its fallback; the default
@@ -942,100 +978,101 @@ result runs only when every step succeeded. `created` is computed once by `With`
 
 `btnAddLine.OnSelect`:
 
-```powerfx
-With({amt: Trim(txtLineAmount.Text), code: ddLineFund.Selected.code},
-    If(
-        IsBlank(code),
-            UpdateContext({varLineError: "Choisissez le fonds de la ligne."}),
-        !IsMatch(amt, "^\d+(\.\d{1,2})?$") || Value(amt) <= 0,
-            UpdateContext({varLineError: "Montant de la ligne : un nombre supérieur à 0, par exemple 60.00."}),
-        CountRows(Filter(colFundLines, fund = code && lineId <> varEditLineId)) > 0,
-            UpdateContext({varLineError: "Ce fonds est déjà dans la répartition : modifiez sa ligne."}),
-        varEditLineId = 0,
-            Collect(colFundLines, {lineId: Coalesce(Max(colFundLines, lineId), 0) + 1, fund: code, fundLabel: ddLineFund.Selected.Value, amount: Value(amt)});
-            UpdateContext({varLineError: ""});
-            Reset(ddLineFund); Reset(txtLineAmount),
-        Patch(colFundLines, LookUp(colFundLines, lineId = varEditLineId), {fund: code, fundLabel: ddLineFund.Selected.Value, amount: Value(amt)});
-            UpdateContext({varEditLineId: 0, varLineError: ""});
-            Reset(ddLineFund); Reset(txtLineAmount)))
-```
+    With({amt: Trim(txtLineAmount.Text), code: ddLineFund.Selected.code},
+        If(
+            IsBlank(code),
+                UpdateContext({varLineError: "Choisissez le fonds de la ligne."}),
+            !IsMatch(amt, "^\d+(\.\d{1,2})?$") || Value(amt) <= 0,
+                UpdateContext({varLineError: "Montant de la ligne : un nombre supérieur à 0, par exemple 60.00."}),
+            CountRows(Filter(colFundLines, fund = code && lineId <> varEditLineId)) > 0,
+                UpdateContext({varLineError: "Ce fonds est déjà dans la répartition : modifiez sa ligne."}),
+            varEditLineId = 0,
+                Collect(colFundLines, {lineId: Coalesce(Max(colFundLines, lineId), 0) + 1, fund: code, fundLabel: ddLineFund.Selected.Value, amount: Value(amt)});
+                UpdateContext({varLineError: ""});
+                Reset(ddLineFund); Reset(txtLineAmount),
+            Patch(colFundLines, LookUp(colFundLines, lineId = varEditLineId), {fund: code, fundLabel: ddLineFund.Selected.Value, amount: Value(amt)});
+                UpdateContext({varEditLineId: 0, varLineError: ""});
+                Reset(ddLineFund); Reset(txtLineAmount)))
 
 Gallery `galFundLines` (`Items` = `colFundLines`): `icoEditLine.OnSelect` =
 `UpdateContext({varEditLineId: ThisItem.lineId, varLineError: ""})`, `icoDeleteLine.OnSelect`:
 
-```powerfx
-If(varEditLineId = ThisItem.lineId, UpdateContext({varEditLineId: 0}); Reset(ddLineFund); Reset(txtLineAmount));
-Remove(colFundLines, ThisItem)
-```
+    If(varEditLineId = ThisItem.lineId, UpdateContext({varEditLineId: 0}); Reset(ddLineFund); Reset(txtLineAmount));
+    Remove(colFundLines, ThisItem)
 
 `btnCancelLine.OnSelect` = `UpdateContext({varEditLineId: 0, varLineError: ""}); Reset(ddLineFund); Reset(txtLineAmount)`
 
 ### `btnClosePopup.OnSelect`
 
-```powerfx
-UpdateContext({varShowSuccessPopup: false, varSubmissionRef: "", varTried: false, varEditLineId: 0, varLineError: ""});
-// The next gift is entered by hand: forget the payment, donor and solicitor that were just coded
-Set(varPaymentRecord, Blank());
-Set(varDonor, Blank());
-Set(varSolicitor, Blank());
-Set(varSoftDonor, Blank());
-Clear(colFundLines);
-Reset(txtConstituentId); Reset(rdoNewDonor); Reset(txtNewDonorName); Reset(txtGiftAmount); Reset(txtFees); Reset(dpGiftDate);
-Reset(ddGiftType); Reset(ddPaymentType); Reset(ddCampaign); Reset(ddAppeal); Reset(ddFund);
-Reset(txtPackage); Reset(txtSolicitor); Reset(txtNotes);
-Reset(tglTaxReceipt); Reset(txtBenefitAmount); Reset(txtReceiptAmount);
-Reset(tglSplitFunds); Reset(ddLineFund); Reset(txtLineAmount);
-Clear(colPledgeLines);
-Clear(colOpenPledges);
-Clear(colSoftCredits);
-Clear(colInstallments);
-UpdateContext({
-    varEditSoftId: 0,
-    varSoftLineError: "",
-    varPledgeEditLineId: 0,
-    varPledgeLineError: "",
-    varPledgeOwnerId: "",
-    varPledgeOwnerName: "",
-    varScheduleError: "",
-    varScheduledCount: 0
-});
-Reset(tglPledgePayment);
-Reset(txtPledgeConstituent);
-Reset(ddPledge);
-Reset(txtPledgeAmount);
-Reset(tglSoftCredit);
-Reset(txtSoftId);
-Reset(txtSoftAmount);
-Reset(txtInstallmentCount);
-Reset(ddFrequency);
-Reset(dpFirstInstallment)
-```
+    UpdateContext({varShowSuccessPopup: false, varSubmissionRef: "", varTried: false, varEditLineId: 0, varLineError: ""});
+    // The next gift is entered by hand: forget the payment, donor and solicitor that were just coded
+    Set(varPaymentRecord, Blank());
+    Set(varDonor, Blank());
+    Set(varSolicitor, Blank());
+    Set(varSoftDonor, Blank());
+    Clear(colFundLines);
+    Reset(txtConstituentId); Reset(rdoNewDonor); Reset(txtNewDonorName); Reset(txtGiftAmount); Reset(txtFees); Reset(dpGiftDate);
+    Reset(ddGiftType); Reset(ddPaymentType); Reset(ddCampaign); Reset(ddAppeal); Reset(ddFund);
+    Reset(txtPackage); Reset(txtSolicitor); Reset(txtNotes);
+    Reset(tglTaxReceipt); Reset(txtBenefitAmount); Reset(txtReceiptAmount);
+    Reset(tglSplitFunds); Reset(ddLineFund); Reset(txtLineAmount);
+    Clear(colPledgeLines);
+    Clear(colOpenPledges);
+    Clear(colSoftCredits);
+    Clear(colInstallments);
+    UpdateContext({
+        varEditSoftId: 0,
+        varSoftLineError: "",
+        varPledgeEditLineId: 0,
+        varPledgeLineError: "",
+        varPledgeOwnerId: "",
+        varPledgeOwnerName: "",
+        varScheduleError: "",
+        varScheduledCount: 0
+    });
+    Reset(tglPledgePayment);
+    Reset(txtPledgeConstituent);
+    Reset(ddPledge);
+    Reset(txtPledgeAmount);
+    Reset(tglSoftCredit);
+    Reset(txtSoftId);
+    Reset(txtSoftAmount);
+    Reset(txtInstallmentCount);
+    Reset(ddFrequency);
+    Reset(dpFirstInstallment)
 
 ### Defaults
 
 | Control | Property | Formula |
 |---|---|---|
-| `txtConstituentId` | `Default` | `If(IsBlank(varPaymentRecord), "", varPaymentRecord.'Constituent ID')` |
+| `rdoNewDonor` | `Default` | `If(varCorrection.'New Donor', "Yes", "No")` |
+| `txtNewDonorName` | `Default` | `If(varCorrection.'New Donor', varCorrection.'Constituent Name', "")` |
+| `txtConstituentId` | `Default` | `Coalesce(varCorrection.'Constituent ID', varPaymentRecord.'Constituent ID', "")` |
 | `txtConstituentId` | `DisplayMode` | `If((rdoNewDonor.Selected.Value = "Yes"), DisplayMode.Disabled, DisplayMode.Edit)` |
-| `txtGiftAmount` | `Default` | `If(IsBlank(varPaymentRecord), "", Text(varPaymentRecord.'Gift Amount', "0.00"))` |
-| `txtFees` | `Default` | `"0.00"` |
-| `tglTaxReceipt` | `Default` | `false` |
+| `txtGiftAmount` | `Default` | `If(!IsBlank(varCorrection), Text(varCorrection.'Gift Amount', "0.00"), IsBlank(varPaymentRecord), "", Text(varPaymentRecord.'Gift Amount', "0.00"))` |
+| `txtFees` | `Default` | `Text(Coalesce(varCorrection.Fees, 0), "0.00")` |
+| `tglTaxReceipt` | `Default` | `Coalesce(varCorrection.'Tax Receipt', false)` |
 | `lblBenefitAmount` | `Visible` | `tglTaxReceipt.Value` |
-| `txtBenefitAmount` | `Default` | `""` |
+| `txtBenefitAmount` | `Default` | `If(IsBlank(varCorrection.'Benefit Amount'), "", Text(varCorrection.'Benefit Amount', "0.00"))` |
 | `txtBenefitAmount` | `Visible` | `tglTaxReceipt.Value` |
 | `lblReceiptAmount` | `Visible` | `tglTaxReceipt.Value` |
-| `txtReceiptAmount` | `Default` | `If(IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0 && (IsBlank(Trim(txtBenefitAmount.Text)) \|\| IsMatch(Trim(txtBenefitAmount.Text), "^\d+(\.\d{1,2})?$")), Text(Max(0, Value(txtGiftAmount.Text) - Coalesce(Value(txtBenefitAmount.Text), 0)), "0.00"), "")` |
+| `txtReceiptAmount` | `Default` | `If(!IsBlank(varCorrection.'Receipt Amount') && IfError(Value(txtGiftAmount.Text), 0) = varCorrection.'Gift Amount' && Coalesce(IfError(Value(txtBenefitAmount.Text), -1), 0) = Coalesce(varCorrection.'Benefit Amount', 0), Text(varCorrection.'Receipt Amount', "0.00"), If(IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0 && (IsBlank(Trim(txtBenefitAmount.Text)) \|\| IsMatch(Trim(txtBenefitAmount.Text), "^\d+(\.\d{1,2})?$")), Text(Max(0, Value(txtGiftAmount.Text) - Coalesce(Value(txtBenefitAmount.Text), 0)), "0.00"), ""))` |
 | `txtReceiptAmount` | `Visible` | `tglTaxReceipt.Value` |
-| `dpGiftDate` | `DefaultDate` | `If(IsBlank(varPaymentRecord), Blank(), varPaymentRecord.'Gift Date')` |
-| `ddGiftType` | `Default` | `Coalesce(varPaymentRecord.'Gift Type', "")` |
-| `ddPaymentType` | `Default` | `Coalesce(varPaymentRecord.'Payment Type', "")` |
-| `ddCampaign` | `Default` | `""` |
-| `ddAppeal` | `Default` | `""` |
-| `ddFund` | `Default` | `""` |
+| `dpGiftDate` | `DefaultDate` | `Coalesce(varCorrection.'Gift Date', varPaymentRecord.'Gift Date')` |
+| `ddGiftType` | `Default` | `Coalesce(varCorrection.'Gift Type', varPaymentRecord.'Gift Type', "")` |
+| `ddPaymentType` | `Default` | `Coalesce(varCorrection.'Payment Type', varPaymentRecord.'Payment Type', "")` |
+| `ddCampaign` | `Default` | `Coalesce(LookUp(colCampaigns, code = varCorrection.Campaign).Value, "")` |
+| `ddAppeal` | `Default` | `Coalesce(LookUp(colAppeals, code = varCorrection.Appeal).Value, "")` |
+| `ddFund` | `Default` | `Coalesce(LookUp(colFunds, code = varCorrection.Fund).Value, "")` |
 | `ddFund` | `Visible` | `!tglSplitFunds.Value` |
-| `txtPackage` | `Default` | `""` |
-| `txtSolicitor` | `Default` | `If(IsBlank(varPaymentRecord), "", varPaymentRecord.'Assigned Solicitor')` |
-| `txtNotes` | `Default` | `If(IsBlank(varPaymentRecord), "", varPaymentRecord.Notes)` |
+| `tglSplitFunds` | `Default` | `varCorrectionSplit` |
+| `tglSoftCredit` | `Default` | `Coalesce(varCorrection.'Soft Credit', false)` |
+| `tglPledgePayment` | `Default` | `Coalesce(varCorrection.'Pledge Payment', false)` |
+| `txtInstallmentCount` | `Default` | `If(IsBlank(varCorrection.'Installment Count'), "", Text(varCorrection.'Installment Count'))` |
+| `dpFirstInstallment` | `DefaultDate` | `varCorrection.'First Installment Date'` |
+| `txtPackage` | `Default` | `Coalesce(varCorrection.Package, "")` |
+| `txtSolicitor` | `Default` | `Coalesce(varCorrection.'Assigned Solicitor', varPaymentRecord.'Assigned Solicitor', "")` |
+| `txtNotes` | `Default` | `Coalesce(varCorrection.Notes, varPaymentRecord.Notes, "")` |
 | `ddLineFund` | `Default` | `If(varEditLineId = 0, "", LookUp(colFundLines, lineId = varEditLineId).fundLabel)` |
 | `txtLineAmount` | `Default` | `If(varEditLineId = 0, "", Text(LookUp(colFundLines, lineId = varEditLineId).amount, "0.00"))` |
 | `ddGiftType` | `Items` | `colGiftTypes` |
@@ -1045,13 +1082,14 @@ Reset(dpFirstInstallment)
 | `ddFund` | `Items` | `colFunds` |
 | `ddLineFund` | `Items` | `colFunds` |
 | `ddFrequency` | `Items` / `Default` | `["Annual"]` / `"Annual"` |
-| `btnSubmit` | `DisplayMode` | `DisplayMode.Edit` |
+| `btnSubmit` | `DisplayMode` | `If(IsBlank(varSubmissionIdParam), DisplayMode.Edit, DisplayMode.Disabled)` |
 | `lblFundTotal` | `Text` | `"Total des lignes : " & Text(Sum(colFundLines, amount), "$#,##0.00") & If((IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0), " sur " & Text(Value(txtGiftAmount.Text), "$#,##0.00"), "")` |
 
 ### Validation messages
 
 | Label | Text | Visible | Color |
 |---|---|---|---|
+| `lblCorrection` | `If(IsBlank(varCorrectionError), "Returned by Gift Processing: " & varCorrection.'Review Comment', varCorrectionError)` | `!IsBlank(varSubmissionIdParam)` | `If(IsBlank(varCorrectionError), RGBA(15, 108, 101, 1), Color.Red)` |
 | `lblErrLine` | `varLineError` | `tglSplitFunds.Value && !IsBlank(varLineError)` | `Color.Red` |
 | `lblErrNewDonorName` | `"Enter the new donor’s name."` | `varTried && IsBlank(Trim(txtNewDonorName.Text))` | `Color.Red` |
 | `lblErrGiftDate` | `"Choisissez la date du don."` | `varTried && IsBlank(dpGiftDate.SelectedDate)` | `Color.Red` |
@@ -1076,10 +1114,8 @@ Reset(dpFirstInstallment)
 
 `lblNetAmount.Text`:
 
-```powerfx
-If(!(IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) || !(IsBlank(Trim(txtFees.Text)) || (IsMatch(Trim(txtFees.Text), "^\d+(\.\d{1,2})?$") && (!(IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) || Value(txtFees.Text) <= Value(txtGiftAmount.Text)))), "",
-    Text(Value(txtGiftAmount.Text) - Coalesce(Value(txtFees.Text), 0), "$#,##0.00"))
-```
+    If(!(IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) || !(IsBlank(Trim(txtFees.Text)) || (IsMatch(Trim(txtFees.Text), "^\d+(\.\d{1,2})?$") && (!(IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0) || Value(txtFees.Text) <= Value(txtGiftAmount.Text)))), "",
+        Text(Value(txtGiftAmount.Text) - Coalesce(Value(txtFees.Text), 0), "$#,##0.00"))
 
 ## 5. Tests
 
@@ -1187,6 +1223,21 @@ Run on 2026-11-27 in Yasmine's personal environment:
 | Switch Gift Type to `One-time gift` and Submit | Hides schedule block, leaves installment columns blank on `MCHF Submissions`, and saves zero rows in `MCHF - Pledge Installments` |
 | Submit valid $300 3-year pledge | Saves `Installment Count = 3`, `Installment Frequency = Annual`, `First Installment Date = 2026-12-01` on `MCHF Submissions` and three linked rows in `MCHF - Pledge Installments` |
 
+### Correction mode tests (#76)
+
+Run on 2026-12-03 in Yasmine's personal environment using the published web URL (`?submissionId=<ID>`):
+
+| Test | Result |
+|---|---|
+| Returned $300 3-year pledge with two soft credits (`9999002` and `9999003`) | Opens with `Correct SUB-...`, Gift Processing comment in banner, all header values, 3 ordered installments, and 2 soft credits editable |
+| Returned $100 split gift (`$60` + `$40`) | Opens with `tglSplitFunds` enabled and both fund lines loaded and editable |
+| Returned pledge payment | Opens with its pledge line, paid amount, and original balance recorded at coding time |
+| $100 gift, $25 benefit, receipt overridden to `$80.00`; then gift changed to `$120` | Opens showing `80.00` for receipt amount; changing gift amount to `120` recalculates receipt amount to `95.00` |
+| Returned new donor (`Yes`, `"Jean Nouveau"`) and saved solicitor | Opens with `Yes` and `"Jean Nouveau"`, verifies saved solicitor on load, and allows editing every field and line |
+| Re-running donor Lookup in correction mode | Does not open the same-donor unclaimed payments panel (`conSameDonor`) |
+| Another user's submission, unknown ID, or a `Submitted` submission (`SUB-00056`) | Blocked with `"You can't open this submission: it isn't one of yours."` or `"SUB-00056 is now Submitted. Only a returned submission can be corrected."`; form stays empty and `Submit` stays disabled |
+| Without `submissionId` (and with `?paymentId=...`) | Form opens normally, `Submit` is enabled, and new submissions (`SUB-00056`) save as before |
+
 ## 6. Where it lives
 
 | What | Where |
@@ -1219,11 +1270,12 @@ Run on 2026-11-27 in Yasmine's personal environment:
   defaults to `false` (No). Should the form force an explicit choice (no default
   selected) before Submit?
 - **Coding a payment twice** is warned about, not blocked.
+- **Correction mode limits (#76).** Only the submission's author (`Author.Email = User().Email`) can reopen it in correction mode, even if another user holds the Gift Processing role (lab assumption). A pledge payment line keeps the pledge balance recorded at coding time; to refresh it, delete the line and search the pledge again. Submitting corrections (`Resubmit`) is added in #79; until then, `Submit` stays disabled whenever `submissionId` is present.
 - **No transaction.** If a write after step 1 fails, the submission already exists; the
   message names it and the rest is fixed by hand. SharePoint has no transactions
   either.
-- **Rebuild in Power Apps (Sprint 4).** The formulas use standard functions only.
-  Check there: `Param` in a published app, the Dropdown's first-item behaviour (same
+- **Rebuild in Power Apps (Sprint 4 / Sprint 5).** The formulas use standard functions only.
+  Check there: `Param` in a published app, whether `OnChange` on `ddGiftType` or `dpFirstInstallment` fires when `Default` / `DefaultDate` changes on screen load (in Low-code Lab, `OnChange` runs only on user input, so prefilled child collections are preserved), the Dropdown's first-item behaviour (same
   as classic Power Apps), `Patch` returning the saved record (same with SharePoint),
   and the real connector's operation name (`SearchConstituent`, not
   `SearchConstituents`, see `DIFFERENCES.md` of the lab).

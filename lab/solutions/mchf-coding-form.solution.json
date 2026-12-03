@@ -2,11 +2,11 @@
   "format": "lowcode-lab-solution",
   "version": 1,
   "name": "Ma solution",
-  "exportedAt": "2026-11-28T01:40:27Z",
+  "exportedAt": "2026-12-03T18:15:46Z",
   "lists": [],
   "flows": [
     {
-      "key": "82139ca9-377e-417e-8748-f565c48be229",
+      "key": "a2b50e30-b9d9-4ab0-ae58-dd0a906dfb60",
       "name": "MCHF - Create test pledges",
       "description": "Sprint 4 issue #53. Manually creates three open test pledges and a fourth pledge paid in full in the shared simulated RE NXT.",
       "definition": {
@@ -257,7 +257,7 @@
   ],
   "apps": [
     {
-      "key": "3c3d7166-e394-48e1-87b8-39b7fc4b1f59",
+      "key": "c0409020-01ef-4a43-95c7-e67639f231d5",
       "name": "MCHF - Coding Form",
       "description": "Coding form (#8) with the #38 follow-ups: empty required fields, list-driven types, SUB-00001 reference, payment reference, fund line, lookup errors.",
       "definition": {
@@ -3009,7 +3009,7 @@
           {
             "kind": "list",
             "name": "MCHF Fund Lines",
-            "id": "3003a026-5bf8-44d3-a426-b572609011a1",
+            "id": "240294e9-4751-4259-8c04-cd2c60fd746f",
             "columns": [
               {
                 "name": "Title",
@@ -3027,7 +3027,7 @@
                 "multiple": false,
                 "required": true,
                 "choices": [],
-                "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87"
+                "lookupListId": "8739ddec-2c50-4b13-b7e1-9a09019faa77"
               },
               {
                 "name": "Submission_x0020_Reference",
@@ -3052,7 +3052,7 @@
           {
             "kind": "list",
             "name": "MCHF Payment Types",
-            "id": "14db9871-d248-4373-9953-ad47534c3e95",
+            "id": "090bc4f3-574a-4cd4-824b-9c2c93a6bb20",
             "columns": [
               {
                 "name": "Title",
@@ -3086,7 +3086,7 @@
           {
             "kind": "list",
             "name": "MCHF Gift Types",
-            "id": "c842f564-f45a-4b06-85c3-d92e02810f69",
+            "id": "28d68322-8a1a-424c-8e42-ce784eb6cddd",
             "columns": [
               {
                 "name": "Title",
@@ -3125,7 +3125,7 @@
           {
             "kind": "list",
             "name": "MCHF - Payment Log",
-            "id": "66a17be3-c739-4e31-817a-eab06ba67b0b",
+            "id": "ca35538f-cb37-45df-a763-dc87b3fa5395",
             "columns": [
               {
                 "name": "Title",
@@ -3280,7 +3280,7 @@
           {
             "kind": "list",
             "name": "MCHF - Pledge Payments",
-            "id": "7d01bbe7-48c2-41ad-9042-5063b2a38483",
+            "id": "b909063a-fe69-43b9-91bc-ae1515c90ac1",
             "columns": [
               {
                 "name": "Title",
@@ -3352,14 +3352,14 @@
                 "multiple": false,
                 "required": false,
                 "choices": [],
-                "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87"
+                "lookupListId": "8739ddec-2c50-4b13-b7e1-9a09019faa77"
               }
             ]
           },
           {
             "kind": "list",
             "name": "MCHF Submissions",
-            "id": "d92675c6-cec4-453c-8b5a-9dbb7196ba87",
+            "id": "8739ddec-2c50-4b13-b7e1-9a09019faa77",
             "columns": [
               {
                 "name": "Title",
@@ -3672,7 +3672,7 @@
           {
             "kind": "list",
             "name": "MCHF - Soft Credits",
-            "id": "cd0090e1-5197-4ba7-9675-f406273e9d0c",
+            "id": "caaf4a7f-3c6f-42ae-a077-b7706f1289f6",
             "columns": [
               {
                 "name": "Title",
@@ -3690,7 +3690,7 @@
                 "multiple": false,
                 "required": false,
                 "choices": [],
-                "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87"
+                "lookupListId": "8739ddec-2c50-4b13-b7e1-9a09019faa77"
               },
               {
                 "name": "Submission_x0020_Reference",
@@ -3733,7 +3733,7 @@
           {
             "kind": "list",
             "name": "MCHF - Pledge Installments",
-            "id": "3d207ee1-2b06-4944-9f98-06d8c3b3a513",
+            "id": "4575d480-853c-4e75-9b0b-741b5d8779b5",
             "columns": [
               {
                 "name": "Title",
@@ -3751,7 +3751,7 @@
                 "multiple": false,
                 "required": false,
                 "choices": [],
-                "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87"
+                "lookupListId": "8739ddec-2c50-4b13-b7e1-9a09019faa77"
               },
               {
                 "name": "Submission_x0020_Reference",
@@ -3792,7 +3792,7 @@
             ]
           }
         ],
-        "id": "3c3d7166-e394-48e1-87b8-39b7fc4b1f59",
+        "id": "c0409020-01ef-4a43-95c7-e67639f231d5",
         "name": "MCHF - Coding Form"
       }
     }
