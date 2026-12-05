@@ -4,6 +4,7 @@ Related issue: [#3](https://github.com/hack4impact/mchf-project/issues/3)
 Related issue: [#10](https://github.com/hack4impact/mchf-project/issues/10)
 Related issue: [#14](https://github.com/hack4impact/mchf-project/issues/14)
 Related issue: [#24](https://github.com/hack4impact/mchf-project/issues/24) 
+Related issue: [#77](https://github.com/hack4impact/mchf-project/issues/77)
 
 ## List
 
@@ -491,10 +492,12 @@ protection against two claims at the exact same instant.
 
 Add two labels outside galRegistry, in the same empty area.
 
-lblRegistryEmpty.Text:
+lblRegistryEmpty.Text (changed in #77 so it never mentions a hidden button):
 
 ```powerfx
-"No payments yet. Use '+ Log a payment' to create the first entry."
+If(varIsGP,
+    "No payments yet. Use '+ Log a payment' to create the first entry.",
+    "No payments yet.")
 ```
 
 lblRegistryEmpty.Visible:
@@ -543,6 +546,7 @@ Reset(dpGiftDate);
 Reset(txtGiftAmount);
 Reset(cbxGiftType);
 Reset(txtSolicitor);
+Set(varSolicitor, Blank());
 Reset(txtNotes);
 Set(varDonor, Blank());
 Set(varSaveMessage, "");
@@ -564,7 +568,7 @@ Set txtNotes.Height to 70 and Mode to TextMode.MultiLine.
 
 ### Wireframe differences
 
-- Assigned Solicitor uses a text input.
+- Assigned Solicitor uses a text input with a Check button (#77).
 - The undefined donor-unknown checkbox is omitted.
 - The sort dropdown offers Gift Date newest-first and oldest-first;
   the wireframe did not specify the dropdown options.
@@ -637,6 +641,114 @@ Expected:
 Record the actual result when this test is run. The two-tab lab test
 verifies a second claim after the first has finished; it does not prove
 simultaneous-claim protection.
+
+## Role and checked solicitor (#77)
+
+Only Gift Processing logs payments. Everyone sees the register and can claim.
+This is a lab assumption; the control is in the app, not in the list permissions.
+
+Add `MCHF - Roles` (#52) to the app's data sources.
+
+### Role
+
+scrRegistry.OnVisible:
+
+```powerfx
+Refresh('MCHF - Roles');
+Set(varIsGP, !IsBlank(LookUp('MCHF - Roles', Lower(Title) = Lower(User().Email) && Role = "Gift Processing")))
+```
+
+scrPaymentEntry.OnVisible (the app starts on this screen and the lab has no StartScreen):
+
+```powerfx
+Refresh('MCHF - Roles');
+Set(varIsGP, !IsBlank(LookUp('MCHF - Roles', Lower(Title) = Lower(User().Email) && Role = "Gift Processing")));
+Set(varSaveMessage, "");
+If(!varIsGP, Navigate(scrRegistry))
+```
+
+btnOpenEntry.Visible: `varIsGP`
+
+### Assigned solicitor
+
+| Control | Settings |
+|---|---|
+| Label7 | Text "Assigned solicitor's Constituent ID (optional)", Width 545 |
+| txtSolicitor | Width 356; OnChange `Set(varSolicitor, Blank())` |
+| btnCheckSolicitor | Text "Check"; X 482, Y 533, Width 171, Height 50 |
+| lblSolicitor | X 108, Y 585, Width 545, Height 40 |
+
+lblSolicitor.Text: `If(varSolicitor.state = "found", varSolicitor.name, varSolicitor.message)`
+
+lblSolicitor.Color: `If(varSolicitor.state = "found", Color.Black, Color.Red)`
+
+btnCheckSolicitor.OnSelect (same as in `MCHF - Coding Form`, #22):
+
+```powerfx
+With({typedId: Trim(txtSolicitor.Text)},
+  If(IsBlank(typedId),
+    Set(varSolicitor, Blank()),
+    !IsMatch(typedId, "\d{7}"),
+    Set(varSolicitor, {state: "invalid", name: "", message: "Enter the solicitor's 7-digit Constituent ID."}),
+    Set(varSolicitor, IfError(
+      With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: "lookup_id", include_inactive: true}).value, lookup_id = typedId)},
+        If(CountRows(r) <> 1,
+          {state: "notfound", name: "", message: "No solicitor with this ID."},
+          First(r).fundraiser_status = "Active" && !First(r).inactive,
+          {state: "found", name: First(r).name, message: ""},
+          {state: "refused", name: First(r).name, message: First(r).name & " is not an active solicitor."}
+        )
+      ),
+      {state: "error", name: "", message: "Solicitor check unavailable. Try again in a moment."}
+    ))
+  )
+)
+```
+
+### Submit
+
+btnSave.OnSelect reads the role again before any write. The previous formula
+becomes the last argument of this If:
+
+```powerfx
+Refresh('MCHF - Roles');
+If(IsBlank(LookUp('MCHF - Roles', Lower(Title) = Lower(User().Email) && Role = "Gift Processing")),
+    Set(varIsGP, false); Set(varSaveMessage, "Only Gift Processing can do this."),
+    !IsBlank(Trim(txtSolicitor.Text)) && varSolicitor.state <> "found",
+    Set(varSaveMessage, "Check the solicitor's ID, or leave it empty."),
+    /* previous formula */
+)
+```
+
+In the previous formula, save `'Assigned Solicitor': Trim(txtSolicitor.Text)` and
+add `Set(varSolicitor, Blank());` after `Reset(txtSolicitor);`.
+
+### Limit
+
+Older payments keep their free text. If it is a name, the fundraiser must
+replace it with a checked ID or empty the field in the coding form.
+
+### Tests for #77
+
+Change `MCHF - Roles` only in your personal copy, never in Équipe.
+
+On 2026-12-04 the simulated NXT had 8 active solicitors, all with a 5-digit `lookup_id` (70008 to 70403), and 2012008 was not found. The tests that need an active solicitor are blocked until one with a 7-digit ID exists. The 7-digit rule is kept.
+
+| Test | Result |
+|---|---|
+| With your row, "+ Log a payment" shows and a payment saves | Passed (PAY-00019) |
+| Your address in capitals in the list also works | Passed |
+| Without your row, the app opens on the register without "+ Log a payment"; filters and Claim work | Passed (PAY-00019 claimed) |
+| Row removed after filling the form, then Submit: message shown, no payment created | Passed |
+| A checked active solicitor is saved with the 7-digit ID | Blocked: no active solicitor with a 7-digit ID in the simulated NXT |
+| A name or an unchecked ID blocks Submit with its message | Passed |
+| 1234567 shows "Camille Exemple is not an active solicitor." and blocks Submit | Passed |
+| 7654321, 9999500 and 12345 each show their message and block Submit | Passed |
+| Changing the ID after Check blocks Submit until checked again | Blocked: needs an active solicitor |
+| An empty solicitor is accepted; after Submit or Cancel the checked name is gone | Passed for the empty solicitor and Cancel; after Submit blocked (needs an active solicitor) |
+| A claimed new payment prefills the ID in the coding form; after Check it no longer blocks Submit | Blocked: needs an active solicitor |
+
+Export: `lab/solutions/mchf-payment-log-roles.solution.json`
 
 ## Deliverables
 

@@ -1,0 +1,1340 @@
+{
+  "format": "lowcode-lab-solution",
+  "version": 1,
+  "name": "Ma solution",
+  "exportedAt": "2026-12-04T19:12:44Z",
+  "lists": [],
+  "flows": [],
+  "apps": [
+    {
+      "key": "f1e089e4-2ef2-4289-822a-b11139064a66",
+      "name": "MCHF - Payment Log",
+      "description": "",
+      "definition": {
+        "id": "f1e089e4-2ef2-4289-822a-b11139064a66",
+        "name": "MCHF - Payment Log",
+        "locale": "en",
+        "width": 1366,
+        "height": 768,
+        "properties": {
+          "OnStart": ""
+        },
+        "screens": [
+          {
+            "name": "scrPaymentEntry",
+            "properties": {
+              "Fill": "RGBA(255, 255, 255, 1)",
+              "OnVisible": "Refresh('MCHF - Roles');\nSet(varIsGP, !IsBlank(LookUp('MCHF - Roles', Lower(Title) = Lower(User().Email) && Role = \"Gift Processing\")));\nSet(varSaveMessage, \"\");\nIf(!varIsGP, Navigate(scrRegistry))"
+            },
+            "controls": [
+              {
+                "name": "btnOpenRegistry",
+                "type": "Button",
+                "properties": {
+                  "X": "936",
+                  "Y": "10",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"View Registry\"",
+                  "Color": "RGBA(255, 255, 255, 1)",
+                  "Fill": "RGBA(15, 108, 101, 1)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Semibold",
+                  "OnSelect": "(Navigate(scrRegistry))"
+                },
+                "children": []
+              },
+              {
+                "name": "Label1",
+                "type": "Label",
+                "properties": {
+                  "X": "108",
+                  "Y": "125",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Constituent ID *\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "txtConstituentId",
+                "type": "TextInput",
+                "properties": {
+                  "X": "108",
+                  "Y": "165",
+                  "Width": "356",
+                  "Height": "50",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Default": "\"\"",
+                  "HintText": "\"Enter 7-digit ID\"",
+                  "Mode": "TextMode.SingleLine",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "BorderThickness": "1",
+                  "Size": "13",
+                  "OnChange": "Set(varDonor, Blank())"
+                },
+                "children": []
+              },
+              {
+                "name": "btnLookup",
+                "type": "Button",
+                "properties": {
+                  "X": "482",
+                  "Y": "165",
+                  "Width": "171",
+                  "Height": "50",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Look up\"",
+                  "Color": "RGBA(255, 255, 255, 1)",
+                  "Fill": "RGBA(15, 108, 101, 1)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Semibold",
+                  "OnSelect": "With(\n    {typedId: Trim(txtConstituentId.Text)},\n    If(\n        !IsMatch(typedId, \"\\d{7}\"),\n        Set(varDonor, {state: \"invalid\", systemId: \"\", lookupId: \"\", name: \"\", message: \"Enter the 7-digit Constituent ID.\"}),\n        Set(\n            varDonor,\n            IfError(\n                With(\n                    {r: Filter(RENXT.SearchConstituents(typedId, {search_field: \"lookup_id\"}).value, lookup_id = typedId)},\n                    Switch(\n                        CountRows(r),\n                        0, {state: \"notfound\", systemId: \"\", lookupId: \"\", name: \"\", message: \"No donor with this Constituent ID. Check the number.\"},\n                        1, {state: \"found\", systemId: Text(First(r).id), lookupId: First(r).lookup_id, name: First(r).name, message: \"\"},\n                        {state: \"error\", systemId: \"\", lookupId: \"\", name: \"\", message: \"Several donors match. Contact Gift Processing.\"}\n                    )\n                ),\n                {state: \"error\", systemId: \"\", lookupId: \"\", name: \"\", message: \"Donor lookup unavailable. Try again in a moment.\"}\n            )\n        )\n    )\n)"
+                },
+                "children": []
+              },
+              {
+                "name": "Label2",
+                "type": "Label",
+                "properties": {
+                  "X": "731",
+                  "Y": "125",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Constituent name *\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "lblDonorMsg",
+                "type": "Label",
+                "properties": {
+                  "X": "108",
+                  "Y": "205",
+                  "Width": "238",
+                  "Height": "73",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "varDonor.message",
+                  "Color": "ColorValue(\"#C00000\")",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "lblConstituentName",
+                "type": "Label",
+                "properties": {
+                  "X": "731",
+                  "Y": "165",
+                  "Width": "569",
+                  "Height": "50",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "varDonor.name",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "ColorValue(\"#374151\")",
+                  "BorderThickness": "1",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label3",
+                "type": "Label",
+                "properties": {
+                  "X": "108",
+                  "Y": "294",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Payment  type *\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "cbxPaymentType",
+                "type": "ComboBox",
+                "properties": {
+                  "X": "108",
+                  "Y": "334",
+                  "Width": "545",
+                  "Height": "50",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Items": "ForAll(\n    Sort(Filter('MCHF Payment Types', Active = true), 'Sort Order'),\n    {Value: ThisRecord.Title}\n)",
+                  "SelectMultiple": "false",
+                  "HintText": "\"Select\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "Size": "13"
+                },
+                "children": []
+              },
+              {
+                "name": "Label4",
+                "type": "Label",
+                "properties": {
+                  "X": "731",
+                  "Y": "294",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Gift date *\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "dpGiftDate",
+                "type": "DatePicker",
+                "properties": {
+                  "X": "731",
+                  "Y": "334",
+                  "Width": "569",
+                  "Height": "50",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "DefaultDate": "Blank()",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "Size": "13"
+                },
+                "children": []
+              },
+              {
+                "name": "Label5",
+                "type": "Label",
+                "properties": {
+                  "X": "108",
+                  "Y": "395",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Gift amount *\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "txtGiftAmount",
+                "type": "TextInput",
+                "properties": {
+                  "X": "108",
+                  "Y": "435",
+                  "Width": "545",
+                  "Height": "50",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Default": "\"\"",
+                  "HintText": "\"$0.00\"",
+                  "Mode": "TextMode.SingleLine",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "BorderThickness": "1",
+                  "Size": "13"
+                },
+                "children": []
+              },
+              {
+                "name": "Label6",
+                "type": "Label",
+                "properties": {
+                  "X": "731",
+                  "Y": "395",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Gift type (optional)\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "cbxGiftType",
+                "type": "ComboBox",
+                "properties": {
+                  "X": "731",
+                  "Y": "435",
+                  "Width": "569",
+                  "Height": "50",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Items": "ForAll(\n    Sort(Filter('MCHF Gift Types', Active = true), 'Sort Order'),\n    {Value: ThisRecord.Title}\n)",
+                  "SelectMultiple": "false",
+                  "HintText": "\"Select\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "Size": "13"
+                },
+                "children": []
+              },
+              {
+                "name": "Label7",
+                "type": "Label",
+                "properties": {
+                  "X": "108",
+                  "Y": "507",
+                  "Width": "545",
+                  "Height": "25",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Assigned solicitor's Constituent ID (optional)\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "txtSolicitor",
+                "type": "TextInput",
+                "properties": {
+                  "X": "108",
+                  "Y": "533",
+                  "Width": "356",
+                  "Height": "50",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Default": "\"\"",
+                  "HintText": "\"\"",
+                  "Mode": "TextMode.SingleLine",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "BorderThickness": "1",
+                  "Size": "13",
+                  "OnChange": "Set(varSolicitor, Blank())"
+                },
+                "children": []
+              },
+              {
+                "name": "btnCheckSolicitor",
+                "type": "Button",
+                "properties": {
+                  "X": "482",
+                  "Y": "533",
+                  "Width": "171",
+                  "Height": "50",
+                  "Text": "\"Check\"",
+                  "OnSelect": "With({typedId: Trim(txtSolicitor.Text)},\n  If(IsBlank(typedId),\n    Set(varSolicitor, Blank()),\n    !IsMatch(typedId, \"\\d{7}\"),\n    Set(varSolicitor, {state: \"invalid\", name: \"\", message: \"Enter the solicitor's 7-digit Constituent ID.\"}),\n    Set(varSolicitor, IfError(\n      With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: \"lookup_id\", include_inactive: true}).value, lookup_id = typedId)},\n        If(CountRows(r) <> 1,\n          {state: \"notfound\", name: \"\", message: \"No solicitor with this ID.\"},\n          First(r).fundraiser_status = \"Active\" && !First(r).inactive,\n          {state: \"found\", name: First(r).name, message: \"\"},\n          {state: \"refused\", name: First(r).name, message: First(r).name & \" is not an active solicitor.\"}\n        )\n      ),\n      {state: \"error\", name: \"\", message: \"Solicitor check unavailable. Try again in a moment.\"}\n    ))\n  )\n)"
+                },
+                "children": []
+              },
+              {
+                "name": "lblSolicitor",
+                "type": "Label",
+                "properties": {
+                  "X": "108",
+                  "Y": "585",
+                  "Width": "545",
+                  "Height": "40",
+                  "Text": "If(varSolicitor.state = \"found\", varSolicitor.name, varSolicitor.message)",
+                  "Color": "If(varSolicitor.state = \"found\", Color.Black, Color.Red)"
+                },
+                "children": []
+              },
+              {
+                "name": "Label",
+                "type": "Label",
+                "properties": {
+                  "X": "731",
+                  "Y": "492",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Notes (optional)\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "txtNotes",
+                "type": "TextInput",
+                "properties": {
+                  "X": "731",
+                  "Y": "533",
+                  "Width": "569",
+                  "Height": "50",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Default": "\"\"",
+                  "HintText": "\"\"",
+                  "Mode": "TextMode.MultiLine",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "BorderThickness": "1",
+                  "Size": "13"
+                },
+                "children": []
+              },
+              {
+                "name": "lblSaveMessage",
+                "type": "Label",
+                "properties": {
+                  "X": "108",
+                  "Y": "60",
+                  "Width": "1192",
+                  "Height": "51",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "varSaveMessage",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "ColorValue(\"#E5E7EB\")",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "btnSave",
+                "type": "Button",
+                "properties": {
+                  "X": "108",
+                  "Y": "649",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Submit\"",
+                  "Color": "RGBA(255, 255, 255, 1)",
+                  "Fill": "RGBA(15, 108, 101, 1)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Semibold",
+                  "OnSelect": "Refresh('MCHF - Roles');\nIf(IsBlank(LookUp('MCHF - Roles', Lower(Title) = Lower(User().Email) && Role = \"Gift Processing\")),\n    Set(varIsGP, false); Set(varSaveMessage, \"Only Gift Processing can do this.\"),\n    !IsBlank(Trim(txtSolicitor.Text)) && varSolicitor.state <> \"found\",\n    Set(varSaveMessage, \"Check the solicitor's ID, or leave it empty.\"),\n    If(\n        !IsBlank(varPay.ID) && IsBlank(varPay.Reference),\n        Set(varSaveMessage, \"Payment row \" & Text(varPay.ID) & \" was saved, but its reference failed. Do not submit it again. Contact Gift Processing.\"),\n\n        varDonor.state <> \"found\" || varDonor.lookupId <> Trim(txtConstituentId.Text) || IsBlank(varDonor.name) || IsBlank(varDonor.systemId),\n        Set(varSaveMessage, \"Look up a valid donor before submitting.\"),\n\n        IsBlank(cbxPaymentType.Selected.Value),\n        Set(varSaveMessage, \"Select a payment type.\"),\n\n        IsBlank(dpGiftDate.SelectedDate),\n        Set(varSaveMessage, \"Select a gift date.\"),\n\n        !IsMatch(Trim(txtGiftAmount.Text), \"\\d+(\\.\\d{1,2})?\"),\n        Set(varSaveMessage, \"Enter a valid gift amount with at most two decimal places. Use a dot, for example 25.50.\"),\n\n        Value(Trim(txtGiftAmount.Text)) <= 0,\n        Set(varSaveMessage, \"Gift amount must be greater than zero.\"),\n\n        Set(varSaveMessage, \"\");\n        IfError(\n            Set(\n                varPay,\n                Patch(\n                    'MCHF - Payment Log',\n                    Defaults('MCHF - Payment Log'),\n                    {\n                        Title: \"NEW\",\n                        'Constituent ID': varDonor.lookupId,\n                        'Constituent Name': varDonor.name,\n                        'Constituent System ID': varDonor.systemId,\n                        'Payment Type': cbxPaymentType.Selected.Value,\n                        'Gift Date': dpGiftDate.SelectedDate,\n                        'Gift Amount': Value(Trim(txtGiftAmount.Text)),\n                        'Gift Type': cbxGiftType.Selected.Value,\n                        'Assigned Solicitor': Trim(txtSolicitor.Text),\n                        Notes: txtNotes.Text,\n                        Status: {Value: \"Unclaimed\"}\n                    }\n                )\n            );\n            true,\n\n            Set(varSaveMessage, \"Payment could not be saved. Your entries have been kept.\");\n            false,\n\n            IfError(\n                Set(varPay, Patch('MCHF - Payment Log', varPay, {Reference: \"PAY-\" & Text(varPay.ID, \"00000\")}));\n                true,\n\n                Set(varSaveMessage, \"Payment row \" & Text(varPay.ID) & \" was saved, but its reference failed. Do not submit it again. Contact Gift Processing.\");\n                false,\n\n                Set(varSaveMessage, \"Payment \" & varPay.Reference & \" logged.\");\n                Reset(txtConstituentId);\n                Reset(cbxPaymentType);\n                Reset(dpGiftDate);\n                Reset(txtGiftAmount);\n                Reset(cbxGiftType);\n                Reset(txtSolicitor);\n                Set(varSolicitor, Blank());\n                Reset(txtNotes);\n                Set(varDonor, Blank());\n                true\n            )\n        )\n    )\n)"
+                },
+                "children": []
+              },
+              {
+                "name": "btnCancel",
+                "type": "Button",
+                "properties": {
+                  "X": "297",
+                  "Y": "647",
+                  "Width": "185",
+                  "Height": "42",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Cancel\"",
+                  "Color": "ColorValue(\"#374151\")",
+                  "Fill": "ColorValue(\"#E5E7EB\")",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Semibold",
+                  "OnSelect": "Reset(txtConstituentId); Reset(cbxPaymentType); Reset(dpGiftDate); Reset(txtGiftAmount); Reset(cbxGiftType); Reset(txtSolicitor); Set(varSolicitor, Blank()); Reset(txtNotes); Set(varDonor, Blank()); Set(varSaveMessage, \"\"); Navigate(scrRegistry)"
+                },
+                "children": []
+              }
+            ]
+          },
+          {
+            "name": "scrRegistry",
+            "properties": {
+              "Fill": "RGBA(255, 255, 255, 1)",
+              "OnVisible": "Refresh('MCHF - Roles');\nSet(varIsGP, !IsBlank(LookUp('MCHF - Roles', Lower(Title) = Lower(User().Email) && Role = \"Gift Processing\")))"
+            },
+            "controls": [
+              {
+                "name": "btnOpenEntry",
+                "type": "Button",
+                "properties": {
+                  "X": "995",
+                  "Y": "27",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "varIsGP",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"+ Log a payment\"",
+                  "Color": "RGBA(255, 255, 255, 1)",
+                  "Fill": "RGBA(15, 108, 101, 1)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Semibold",
+                  "OnSelect": "(Navigate(scrPaymentEntry))"
+                },
+                "children": []
+              },
+              {
+                "name": "galRegistry",
+                "type": "Gallery",
+                "properties": {
+                  "X": "94",
+                  "Y": "224",
+                  "Width": "1165",
+                  "Height": "427",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Items": "Sort(\n    Filter(\n        'MCHF - Payment Log',\n        (\n            IsBlank(Trim(txtRegistrySearch.Text)) ||\n            StartsWith('Constituent ID', Trim(txtRegistrySearch.Text)) ||\n            StartsWith('Constituent Name', Trim(txtRegistrySearch.Text))\n        ) &&\n        (\n            ddRegistryStatus.Selected.Value = \"All\" ||\n            Status.Value = ddRegistryStatus.Selected.Value\n        )\n    ),\n    'Gift Date',\n    If(\n        ddRegistrySort.Selected.Value = \"Gift Date: oldest first\",\n        SortOrder.Ascending,\n        SortOrder.Descending\n    )\n)",
+                  "TemplateSize": "50",
+                  "TemplateFill": "RGBA(0, 0, 0, 0)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "BorderThickness": "1"
+                },
+                "children": [
+                  {
+                    "name": "lblRegistryDonorName",
+                    "type": "Label",
+                    "properties": {
+                      "X": "480",
+                      "Y": "5",
+                      "Width": "170",
+                      "Height": "35",
+                      "Text": "ThisItem.'Constituent Name'",
+                      "Size": "14",
+                      "FontWeight": "FontWeight.Semibold"
+                    },
+                    "children": []
+                  },
+                  {
+                    "name": "lblRegistryAmount",
+                    "type": "Label",
+                    "properties": {
+                      "X": "645",
+                      "Y": "5",
+                      "Width": "80",
+                      "Height": "35",
+                      "Text": "Text(ThisItem.'Gift Amount', \"0.00\")",
+                      "Size": "12"
+                    },
+                    "children": []
+                  },
+                  {
+                    "name": "lblPaymentRef",
+                    "type": "Label",
+                    "properties": {
+                      "X": "10",
+                      "Y": "5",
+                      "Width": "100",
+                      "Height": "35",
+                      "Visible": "true",
+                      "DisplayMode": "DisplayMode.Edit",
+                      "Text": "ThisItem.Reference",
+                      "Color": "RGBA(33, 37, 41, 1)",
+                      "Fill": "RGBA(0, 0, 0, 0)",
+                      "BorderColor": "RGBA(0, 0, 0, 0)",
+                      "BorderThickness": "0",
+                      "Size": "13",
+                      "FontWeight": "FontWeight.Normal",
+                      "Align": "Align.Left",
+                      "VerticalAlign": "VerticalAlign.Middle"
+                    },
+                    "children": []
+                  },
+                  {
+                    "name": "lblRegistryDonorId",
+                    "type": "Label",
+                    "properties": {
+                      "X": "345",
+                      "Y": "5",
+                      "Width": "110",
+                      "Height": "35",
+                      "Visible": "true",
+                      "DisplayMode": "DisplayMode.Edit",
+                      "Text": "ThisItem.'Constituent ID'",
+                      "Color": "RGBA(33, 37, 41, 1)",
+                      "Fill": "RGBA(0, 0, 0, 0)",
+                      "BorderColor": "RGBA(0, 0, 0, 0)",
+                      "BorderThickness": "0",
+                      "Size": "13",
+                      "FontWeight": "FontWeight.Normal",
+                      "Align": "Align.Left",
+                      "VerticalAlign": "VerticalAlign.Middle"
+                    },
+                    "children": []
+                  },
+                  {
+                    "name": "lblRegistryGiftDate",
+                    "type": "Label",
+                    "properties": {
+                      "X": "230",
+                      "Y": "5",
+                      "Width": "110",
+                      "Height": "35",
+                      "Visible": "true",
+                      "DisplayMode": "DisplayMode.Edit",
+                      "Text": "Text(ThisItem.'Gift Date', \"yyyy-mm-dd\")",
+                      "Color": "RGBA(33, 37, 41, 1)",
+                      "Fill": "RGBA(0, 0, 0, 0)",
+                      "BorderColor": "RGBA(0, 0, 0, 0)",
+                      "BorderThickness": "0",
+                      "Size": "13",
+                      "FontWeight": "FontWeight.Normal",
+                      "Align": "Align.Left",
+                      "VerticalAlign": "VerticalAlign.Middle"
+                    },
+                    "children": []
+                  },
+                  {
+                    "name": "lblRegistryPaymentType",
+                    "type": "Label",
+                    "properties": {
+                      "X": "730",
+                      "Y": "5",
+                      "Width": "150",
+                      "Height": "35",
+                      "Visible": "true",
+                      "DisplayMode": "DisplayMode.Edit",
+                      "Text": "ThisItem.'Payment Type'",
+                      "Color": "RGBA(33, 37, 41, 1)",
+                      "Fill": "RGBA(0, 0, 0, 0)",
+                      "BorderColor": "RGBA(0, 0, 0, 0)",
+                      "BorderThickness": "0",
+                      "Size": "13",
+                      "FontWeight": "FontWeight.Normal",
+                      "Align": "Align.Left",
+                      "VerticalAlign": "VerticalAlign.Middle"
+                    },
+                    "children": []
+                  },
+                  {
+                    "name": "lblRegistryStatus",
+                    "type": "Label",
+                    "properties": {
+                      "X": "885",
+                      "Y": "5",
+                      "Width": "110",
+                      "Height": "35",
+                      "Visible": "true",
+                      "DisplayMode": "DisplayMode.Edit",
+                      "Text": "ThisItem.Status.Value",
+                      "Color": "ColorValue(\"#333333\")",
+                      "Fill": "Switch(\n    ThisItem.Status.Value,\n    \"Unclaimed\", ColorValue(\"#FFF4CE\"),\n    \"Claimed\", ColorValue(\"#DEECF9\"),\n    \"Coded\", ColorValue(\"#DFF6DD\"),\n    ColorValue(\"#E5E7EB\")\n)",
+                      "BorderColor": "RGBA(0, 0, 0, 0)",
+                      "BorderThickness": "0",
+                      "Size": "13",
+                      "FontWeight": "FontWeight.Normal",
+                      "Align": "Align.Left",
+                      "VerticalAlign": "VerticalAlign.Middle"
+                    },
+                    "children": []
+                  },
+                  {
+                    "name": "btnClaim",
+                    "type": "Button",
+                    "properties": {
+                      "X": "1010",
+                      "Y": "5",
+                      "Width": "150",
+                      "Height": "35",
+                      "Visible": "ThisItem.Status.Value = \"Unclaimed\"",
+                      "DisplayMode": "DisplayMode.Edit",
+                      "Text": "\"Claim\"",
+                      "Color": "RGBA(255, 255, 255, 1)",
+                      "Fill": "RGBA(15, 108, 101, 1)",
+                      "BorderColor": "RGBA(0, 0, 0, 0)",
+                      "BorderThickness": "0",
+                      "Size": "13",
+                      "FontWeight": "FontWeight.Semibold",
+                      "OnSelect": "With(\n    {paymentIdToClaim: ThisItem.ID},\n    IfError(\n        Refresh('MCHF - Payment Log');\n        With(\n            {currentPayment: LookUp('MCHF - Payment Log', ID = paymentIdToClaim)},\n            If(\n                IsBlank(currentPayment),\n                Notify(\"This payment no longer exists.\", NotificationType.Error),\n                currentPayment.Status.Value <> \"Unclaimed\",\n                Notify(\"This payment is no longer Unclaimed.\", NotificationType.Error),\n                If(\n                    IfError(\n                        Patch(\n                            'MCHF - Payment Log',\n                            currentPayment,\n                            {\n                                Status: {Value: \"Claimed\"},\n                                'Claimed By Email': User().Email,\n                                'Claimed By Name': User().FullName,\n                                'Claimed At': Now()\n                            }\n                        );\n                        true,\n                        Notify(\"The payment could not be claimed. Try again.\", NotificationType.Error);\n                        false\n                    ),\n                    Launch(\n                        \"https://lab.jeremieanglaret.com/play/e/ccb63468-42f6-4652-b4fb-6334dd28a27c/a/c0409020-01ef-4a43-95c7-e67639f231d5\",\n                        {paymentId: paymentIdToClaim}\n                    )\n                )\n            )\n        ),\n        Notify(\"The claim action could not finish. Check the registry before retrying.\", NotificationType.Error)\n    )\n)"
+                    },
+                    "children": []
+                  },
+                  {
+                    "name": "lblClaimedBy",
+                    "type": "Label",
+                    "properties": {
+                      "X": "1010",
+                      "Y": "5",
+                      "Width": "150",
+                      "Height": "35",
+                      "Visible": "ThisItem.Status.Value <> \"Unclaimed\"",
+                      "DisplayMode": "DisplayMode.Edit",
+                      "Text": "ThisItem.'Claimed By Name'",
+                      "Color": "RGBA(33, 37, 41, 1)",
+                      "Fill": "RGBA(0, 0, 0, 0)",
+                      "BorderColor": "RGBA(0, 0, 0, 0)",
+                      "BorderThickness": "0",
+                      "Size": "13",
+                      "FontWeight": "FontWeight.Normal",
+                      "Align": "Align.Left",
+                      "VerticalAlign": "VerticalAlign.Middle"
+                    },
+                    "children": []
+                  },
+                  {
+                    "name": "lblRegistryLogged",
+                    "type": "Label",
+                    "properties": {
+                      "X": "120",
+                      "Y": "5",
+                      "Width": "110",
+                      "Height": "35",
+                      "Visible": "true",
+                      "DisplayMode": "DisplayMode.Edit",
+                      "Text": "Text(ThisItem.Created, \"yyyy-mm-dd\")",
+                      "Color": "RGBA(33, 37, 41, 1)",
+                      "Fill": "RGBA(0, 0, 0, 0)",
+                      "BorderColor": "RGBA(0, 0, 0, 0)",
+                      "BorderThickness": "0",
+                      "Size": "13",
+                      "FontWeight": "FontWeight.Normal",
+                      "Align": "Align.Left",
+                      "VerticalAlign": "VerticalAlign.Middle"
+                    },
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "name": "txtRegistrySearch",
+                "type": "TextInput",
+                "properties": {
+                  "X": "94",
+                  "Y": "126",
+                  "Width": "593",
+                  "Height": "44",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Default": "\"\"",
+                  "HintText": "\"Search by ID or name\"",
+                  "Mode": "TextMode.SingleLine",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "BorderThickness": "1",
+                  "Size": "13"
+                },
+                "children": []
+              },
+              {
+                "name": "ddRegistryStatus",
+                "type": "Dropdown",
+                "properties": {
+                  "X": "699",
+                  "Y": "126",
+                  "Width": "280",
+                  "Height": "44",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Items": "[\"All\", \"Unclaimed\", \"Claimed\", \"Coded\"]",
+                  "Default": "\"All\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "Size": "13"
+                },
+                "children": []
+              },
+              {
+                "name": "lblRegistryEmpty",
+                "type": "Label",
+                "properties": {
+                  "X": "439",
+                  "Y": "224",
+                  "Width": "629",
+                  "Height": "44",
+                  "Visible": "IsEmpty('MCHF - Payment Log')",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "If(varIsGP,\n    \"No payments yet. Use '+ Log a payment' to create the first entry.\",\n    \"No payments yet.\")",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "lblRegistryNoResults",
+                "type": "Label",
+                "properties": {
+                  "X": "439",
+                  "Y": "224",
+                  "Width": "707",
+                  "Height": "56",
+                  "Visible": "!IsEmpty('MCHF - Payment Log') && IsEmpty(\n    Filter(\n        'MCHF - Payment Log',\n        (\n            IsBlank(Trim(txtRegistrySearch.Text)) ||\n            StartsWith('Constituent ID', Trim(txtRegistrySearch.Text)) ||\n            StartsWith('Constituent Name', Trim(txtRegistrySearch.Text))\n        ) &&\n        (\n            ddRegistryStatus.Selected.Value = \"All\" ||\n            Status.Value = ddRegistryStatus.Selected.Value\n        )\n    )\n)",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"No payments match your search or status filter.\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label8",
+                "type": "Label",
+                "properties": {
+                  "X": "galRegistry.X",
+                  "Y": "galRegistry.Y - 40",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Payment Ref .\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label9",
+                "type": "Label",
+                "properties": {
+                  "X": "galRegistry.X + 120",
+                  "Y": "galRegistry.Y - 40",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Logged\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label10",
+                "type": "Label",
+                "properties": {
+                  "X": "galRegistry.X + 230",
+                  "Y": "galRegistry.Y - 40",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Gift Date\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label11",
+                "type": "Label",
+                "properties": {
+                  "X": "galRegistry.X + 345",
+                  "Y": "galRegistry.Y - 40",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Constituent ID\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label12",
+                "type": "Label",
+                "properties": {
+                  "X": "galRegistry.X + 480",
+                  "Y": "galRegistry.Y - 40",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Name\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label13",
+                "type": "Label",
+                "properties": {
+                  "X": "galRegistry.X + 645",
+                  "Y": "galRegistry.Y - 40",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Amount\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label14",
+                "type": "Label",
+                "properties": {
+                  "X": "galRegistry.X + 730",
+                  "Y": "galRegistry.Y - 40",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Payment Type\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label15",
+                "type": "Label",
+                "properties": {
+                  "X": "galRegistry.X + 885",
+                  "Y": "galRegistry.Y - 40",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Status\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "Label16",
+                "type": "Label",
+                "properties": {
+                  "X": "galRegistry.X + 1005",
+                  "Y": "galRegistry.Y - 40",
+                  "Width": "160",
+                  "Height": "40",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "\"Claimed by / action\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(0, 0, 0, 0)",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "13",
+                  "FontWeight": "FontWeight.Normal",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
+                },
+                "children": []
+              },
+              {
+                "name": "ddRegistrySort",
+                "type": "Dropdown",
+                "properties": {
+                  "X": "995",
+                  "Y": "126",
+                  "Width": "264",
+                  "Height": "44",
+                  "Visible": "true",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Items": "[\"Gift Date: newest first\", \"Gift Date: oldest first\"]",
+                  "Default": "\"Gift Date: newest first\"",
+                  "Color": "RGBA(33, 37, 41, 1)",
+                  "Fill": "RGBA(255, 255, 255, 1)",
+                  "BorderColor": "RGBA(134, 142, 150, 1)",
+                  "Size": "13"
+                },
+                "children": []
+              }
+            ]
+          }
+        ],
+        "dataSources": [
+          {
+            "kind": "list",
+            "name": "MCHF Payment Types",
+            "id": "99988d2b-2a12-44e2-86f1-784a081683fc",
+            "columns": [
+              {
+                "name": "Title",
+                "displayName": "Titre",
+                "type": "text",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "Active",
+                "displayName": "Active",
+                "type": "boolean",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "Sort_x0020_Order",
+                "displayName": "Sort Order",
+                "type": "number",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              }
+            ]
+          },
+          {
+            "kind": "list",
+            "name": "MCHF Gift Types",
+            "id": "81268c9c-a096-4ca5-8da7-54f3e466c871",
+            "columns": [
+              {
+                "name": "Title",
+                "displayName": "Titre",
+                "type": "text",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "Active",
+                "displayName": "Active",
+                "type": "boolean",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "Sort_x0020_Order",
+                "displayName": "Sort Order",
+                "type": "number",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              }
+            ]
+          },
+          {
+            "kind": "connector",
+            "name": "RENXT",
+            "id": "renxt"
+          },
+          {
+            "kind": "list",
+            "name": "MCHF - Payment Log",
+            "id": "43a4e833-9e2c-469e-8ec8-116b03f164da",
+            "columns": [
+              {
+                "name": "Title",
+                "displayName": "Titre",
+                "type": "text",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "ConstituentID",
+                "displayName": "Constituent ID",
+                "type": "text",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "PaymentType",
+                "displayName": "Payment Type",
+                "type": "text",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "GiftDate",
+                "displayName": "Gift Date",
+                "type": "date",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "GiftAmount",
+                "displayName": "Gift Amount",
+                "type": "currency",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "GiftType",
+                "displayName": "Gift Type",
+                "type": "text",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "AssignedSolicitor",
+                "displayName": "Assigned Solicitor",
+                "type": "text",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "Notes",
+                "displayName": "Notes",
+                "type": "note",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "Reference",
+                "displayName": "Reference",
+                "type": "text",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "Status",
+                "displayName": "Status",
+                "type": "choice",
+                "multiple": false,
+                "required": true,
+                "choices": [
+                  "Claimed",
+                  "Unclaimed",
+                  "Coded"
+                ],
+                "lookupListId": null
+              },
+              {
+                "name": "ClaimedByName",
+                "displayName": "Claimed By Name",
+                "type": "text",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "SubmissionReference",
+                "displayName": "Submission Reference",
+                "type": "text",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "ConstituentName",
+                "displayName": "Constituent Name",
+                "type": "text",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "ConstituentSystemID",
+                "displayName": "Constituent System ID",
+                "type": "text",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "ClaimedByEmail",
+                "displayName": "Claimed By Email",
+                "type": "text",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "ClaimedAt",
+                "displayName": "Claimed At",
+                "type": "datetime",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              }
+            ]
+          },
+          {
+            "kind": "list",
+            "name": "MCHF - Roles",
+            "id": "db0b9e20-3d71-4123-86d8-77a90b7c90ba",
+            "columns": [
+              {
+                "name": "Title",
+                "displayName": "Titre",
+                "type": "text",
+                "multiple": false,
+                "required": true,
+                "choices": [],
+                "lookupListId": null
+              },
+              {
+                "name": "Role",
+                "displayName": "Role",
+                "type": "text",
+                "multiple": false,
+                "required": false,
+                "choices": [],
+                "lookupListId": null
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
