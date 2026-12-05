@@ -1,6 +1,6 @@
 # Coding Form: Simple Gift
 
-Related issues: [#8](https://github.com/hack4impact/mchf-project/issues/8) (with follow-ups from PR #38), [#22](https://github.com/hack4impact/mchf-project/issues/22) (Package, Assigned Solicitor and Notes), [#23](https://github.com/hack4impact/mchf-project/issues/23) (Tax receipt section and receipt amount), [#25](https://github.com/hack4impact/mchf-project/issues/25) (New donor question), [#26](https://github.com/hack4impact/mchf-project/issues/26) (Same-donor check), [#53](https://github.com/hack4impact/mchf-project/issues/53) (Pledge payment), [#54](https://github.com/hack4impact/mchf-project/issues/54) (Soft credits), [#55](https://github.com/hack4impact/mchf-project/issues/55) (Pledge installment schedule)
+Related issues: [#8](https://github.com/hack4impact/mchf-project/issues/8) (with follow-ups from PR #38), [#22](https://github.com/hack4impact/mchf-project/issues/22) (Package, Assigned Solicitor and Notes), [#23](https://github.com/hack4impact/mchf-project/issues/23) (Tax receipt section and receipt amount), [#25](https://github.com/hack4impact/mchf-project/issues/25) (New donor question), [#26](https://github.com/hack4impact/mchf-project/issues/26) (Same-donor check), [#53](https://github.com/hack4impact/mchf-project/issues/53) (Pledge payment), [#54](https://github.com/hack4impact/mchf-project/issues/54) (Soft credits), [#55](https://github.com/hack4impact/mchf-project/issues/55) (Pledge installment schedule), [#76](https://github.com/hack4impact/mchf-project/issues/76) (Form correction mode)
 App: **MCHF - Coding Form** (Équipe)
 Lab export: `lab/solutions/mchf-coding-form.solution.json` (the app and manual test flow, with no list items)
 
@@ -13,7 +13,7 @@ installment schedule for a new pledge). The form saves it as a submission with t
 status `Submitted`, gives it a reference `SUB-00001`, writes its fund lines, child
 records (`MCHF - Soft Credits`, `MCHF - Pledge Payments`, `MCHF - Pledge Installments`),
 and links it to the payment it codes when opened from the Payment Log or when the
-fundraiser claims a payment in the form.
+fundraiser claims a payment in the form. It can also reopen a returned submission (`Needs Information`) in correction mode via `submissionId` (#76) with all its fields and child lines prefilled (resubmission is added in #79).
 
 Lab only. Saving uses `Patch` on lab lists; the real Power Apps and SharePoint
 version is rebuilt and tested in Sprint 4 (see section 7).
@@ -24,7 +24,7 @@ version is rebuilt and tested in Sprint 4 (see section 7).
 `MCHF - Payment Log`, for example `…/play/e/<environment>/a/<app>?paymentId=12`.
 #14 builds that link. Without it, the form opens empty.
 
-**Writes**, in this order. The form stops at the first write that fails and says
+**Writes**, in this order (disabled whenever `submissionId` is present until #79 adds Resubmit). The form stops at the first write that fails and says
 which one (section 4, `btnSubmit.OnSelect`):
 
 | Step | List | Write |
@@ -72,6 +72,7 @@ Then a popup shows the SUB number.
 `Screen1`, tablet 1366 × 1080. Most labels are in French. The new-donor question and controls are in English; the donor and
 solicitor lookup messages are the English ones of the #2 and #22 contracts, and Sprint 4 sections (#53, #54, #55) are in English.
 
+- **Header and correction banner (#76):** `rectHeaderBg` + `lblHeader` (`"Correct " & varCorrection.Title` in correction mode, otherwise `"MCHF - Saisie des dons (Gift Coding Form)"`); directly beneath the header, `lblCorrection` (`Visible = !IsBlank(varSubmissionIdParam)`) displays `"Returned by Gift Processing: " & varCorrection.'Review Comment'` on a green background or `varCorrectionError` in red when access is denied.
 - **Left column:** `txtConstituentId` + `btnSearchDonor` ("Lookup"); under them one
   line that shows the donor's name (`lblConstituentName`), a lookup message
   (`lblDonorMsg`) or the validation message (`lblErrorConstituentId`); the radio
@@ -174,6 +175,7 @@ solicitor lookup messages are the English ones of the #2 and #22 contracts, and 
   Submit is blocked on Yes with zero entries (`"Add a soft credit, or answer No."`).
   No total check is enforced and crediting the legal donor is allowed (lab assumption).
 - **Annual pledge installment schedule (#55).** Shown only when `ddGiftType.Selected.code = "Pledge"` (and `tglPledgePayment` is No). The fundraiser enters an integer count `1` to `5`, keeps `Annual` frequency, picks `First installment date`, and clicks `Build schedule` (`btnBuildSchedule`). The schedule fills `colInstallments` with annual due dates (`DateAdd(first, Value - 1, TimeUnit.Years)`) and equal amounts rounded down to 2 decimals (`RoundDown(total / n, 2)`), with the final installment absorbing any rounding difference (`Round(total - RoundDown(total / n, 2) * (n - 1), 2)`). Individual installment amounts are editable inline in `galInstallments`; Submit requires 1–5 installments, a valid start date, a built schedule matching the count, every installment > 0, and a sum matching `Gift Amount` within `0.005`. Switching `Gift Type` or closing the success popup clears `colInstallments`. For any gift type other than `"Pledge"`, no installment is saved and the three schedule columns on `MCHF Submissions` remain blank.
+- **Correction mode (#76).** When `submissionId` is passed in the URL, `paymentId` is ignored and `varCorrection` is looked up in `MCHF Submissions` by numeric `ID`. Access is granted only if the record exists, `Lower(Author.Email) = Lower(User().Email)`, and `'Processing status'.Value = "Needs Information"` (otherwise `varCorrection` is cleared and `lblCorrection` shows `"You can't open this submission: it isn't one of yours."` or `<SUB-ref> is now <status>. Only a returned submission can be corrected.`). When valid, `lblCorrection` shows `"Returned by Gift Processing: " & varCorrection.'Review Comment'`, `lblHeader` shows `"Correct " & varCorrection.Title`, all header fields and child collections (`colFundLines`, `colSoftCredits`, `colPledgeLines`, `colInstallments`) are prefilled and editable, `varCorrectionSplit` sets `tglSplitFunds` when more than one fund line exists, the saved solicitor and donor are looked up on load, `conSameDonor` stays hidden (`&& IsBlank(varCorrection)`), and `btnSubmit.DisplayMode` is `DisplayMode.Disabled` whenever `!IsBlank(varSubmissionIdParam)` until #79 adds Resubmit.
 - **Amounts.** Gift amount: digits with up to two decimals, more than 0. Fees: empty,
   or digits with up to two decimals and no more than the gift amount. The net amount
   shows only when both are valid. The gift amount is never changed.
@@ -331,7 +333,7 @@ After a successful donor lookup on a blank form, show the donor’s Unclaimed pa
 
 | Control | Property | Formula |
 |---|---|---|
-| `conSameDonor` | `Visible` | `varDonor.state = "found" && IsBlank(varPaymentRecord) && !varSameDonorDone && !IsEmpty(colSameDonor)` |
+| `conSameDonor` | `Visible` | `varDonor.state = "found" && IsBlank(varPaymentRecord) && !varSameDonorDone && !IsEmpty(colSameDonor) && IsBlank(varCorrection)` |
 | `lblSameDonor` | `Text` | `"This donor has payments waiting to be claimed. Is one of them your gift?"` |
 | `galSameDonor` | `Items` | `colSameDonor` |
 | `lblSameReference` | `Text` | `ThisItem.Reference` |
@@ -1045,7 +1047,16 @@ Reset(dpFirstInstallment)
 | `ddFund` | `Items` | `colFunds` |
 | `ddLineFund` | `Items` | `colFunds` |
 | `ddFrequency` | `Items` / `Default` | `["Annual"]` / `"Annual"` |
-| `btnSubmit` | `DisplayMode` | `DisplayMode.Edit` |
+| `lblHeader` | `Text` | `If(IsBlank(varCorrection), "MCHF - Saisie des dons (Gift Coding Form)", "Correct " & varCorrection.Title)` |
+| `lblCorrection` | `Visible` / `Text` | `!IsBlank(varSubmissionIdParam)` / `If(IsBlank(varCorrectionError), "Returned by Gift Processing: " & varCorrection.'Review Comment', varCorrectionError)` |
+| `rdoNewDonor` | `Default` | `If(varCorrection.'New Donor', "Yes", "No")` |
+| `txtNewDonorName` | `Default` | `If(varCorrection.'New Donor', varCorrection.'Constituent Name', "")` |
+| `tglSplitFunds` | `Default` | `varCorrectionSplit` |
+| `tglSoftCredit` | `Default` | `Coalesce(varCorrection.'Soft Credit', false)` |
+| `tglPledgePayment` | `Default` | `Coalesce(varCorrection.'Pledge Payment', false)` |
+| `txtInstallmentCount` | `Default` | `If(IsBlank(varCorrection.'Installment Count'), "", Text(varCorrection.'Installment Count'))` |
+| `dpFirstInstallment` | `DefaultDate` | `varCorrection.'First Installment Date'` |
+| `btnSubmit` | `DisplayMode` | `If(IsBlank(varSubmissionIdParam), DisplayMode.Edit, DisplayMode.Disabled)` |
 | `lblFundTotal` | `Text` | `"Total des lignes : " & Text(Sum(colFundLines, amount), "$#,##0.00") & If((IsMatch(Trim(txtGiftAmount.Text), "^\d+(\.\d{1,2})?$") && Value(txtGiftAmount.Text) > 0), " sur " & Text(Value(txtGiftAmount.Text), "$#,##0.00"), "")` |
 
 ### Validation messages
@@ -1187,6 +1198,21 @@ Run on 2026-11-27 in Yasmine's personal environment:
 | Switch Gift Type to `One-time gift` and Submit | Hides schedule block, leaves installment columns blank on `MCHF Submissions`, and saves zero rows in `MCHF - Pledge Installments` |
 | Submit valid $300 3-year pledge | Saves `Installment Count = 3`, `Installment Frequency = Annual`, `First Installment Date = 2026-12-01` on `MCHF Submissions` and three linked rows in `MCHF - Pledge Installments` |
 
+### Correction mode tests (#76)
+
+Run on 2026-12-03 in Yasmine's personal environment using the published web URL (`?submissionId=<ID>`):
+
+| Test | Result |
+|---|---|
+| Returned $300 3-year pledge with two soft credits (`9999002` and `9999003`) | Opens with `Correct SUB-...`, Gift Processing comment in banner, all header values, 3 ordered installments, and 2 soft credits editable |
+| Returned $100 split gift (`$60` + `$40`) | Opens with `tglSplitFunds` enabled and both fund lines loaded and editable |
+| Returned pledge payment | Opens with its pledge line, paid amount, and original balance recorded at coding time |
+| $100 gift, $25 benefit, receipt overridden to `$80.00`; then gift changed to `$120` | Opens showing `80.00` for receipt amount; changing gift amount to `120` recalculates receipt amount to `95.00` |
+| Returned new donor (`Yes`, `"Jean Nouveau"`) and saved solicitor | Opens with `Yes` and `"Jean Nouveau"`, verifies saved solicitor on load, and allows editing every field and line |
+| Re-running donor Lookup in correction mode | Does not open the same-donor unclaimed payments panel (`conSameDonor`) |
+| Another user's submission, unknown ID, or a `Submitted` submission (`SUB-00056`) | Blocked with `"You can't open this submission: it isn't one of yours."` or `"SUB-00056 is now Submitted. Only a returned submission can be corrected."`; form stays empty and `Submit` stays disabled |
+| Without `submissionId` (and with `?paymentId=...`) | Form opens normally, `Submit` is enabled, and new submissions (`SUB-00056`) save as before |
+
 ## 6. Where it lives
 
 | What | Where |
@@ -1219,6 +1245,7 @@ Run on 2026-11-27 in Yasmine's personal environment:
   defaults to `false` (No). Should the form force an explicit choice (no default
   selected) before Submit?
 - **Coding a payment twice** is warned about, not blocked.
+- **Correction mode limits (#76).** Only the submission's author (`Author.Email = User().Email`) can reopen it in correction mode, even if another user holds the Gift Processing role (lab assumption). A pledge payment line keeps the pledge balance recorded at coding time; to refresh it, delete the line and search the pledge again. Submitting corrections (`Resubmit`) is added in #79; until then, `Submit` stays disabled whenever `submissionId` is present.
 - **No transaction.** If a write after step 1 fails, the submission already exists; the
   message names it and the rest is fixed by hand. SharePoint has no transactions
   either.
