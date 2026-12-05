@@ -2,11 +2,11 @@
   "format": "lowcode-lab-solution",
   "version": 1,
   "name": "Ma solution",
-  "exportedAt": "2026-12-03T18:15:46Z",
+  "exportedAt": "2026-12-05T17:36:11Z",
   "lists": [],
   "flows": [
     {
-      "key": "a2b50e30-b9d9-4ab0-ae58-dd0a906dfb60",
+      "key": "82139ca9-377e-417e-8748-f565c48be229",
       "name": "MCHF - Create test pledges",
       "description": "Sprint 4 issue #53. Manually creates three open test pledges and a fourth pledge paid in full in the shared simulated RE NXT.",
       "definition": {
@@ -257,7 +257,7 @@
   ],
   "apps": [
     {
-      "key": "c0409020-01ef-4a43-95c7-e67639f231d5",
+      "key": "3c3d7166-e394-48e1-87b8-39b7fc4b1f59",
       "name": "MCHF - Coding Form",
       "description": "Coding form (#8) with the #38 follow-ups: empty required fields, list-driven types, SUB-00001 reference, payment reference, fund line, lookup errors.",
       "definition": {
@@ -272,7 +272,7 @@
             "name": "Screen1",
             "properties": {
               "Fill": "RGBA(255, 255, 255, 1)",
-              "OnVisible": "// 1. The payment being coded, when the form is opened from the Payment Log with ?paymentId=<item ID> (#14)\nSet(varPaymentIdParam, Trim(Param(\"paymentId\")));\nSet(varPaymentRecord, If(IsBlank(varPaymentIdParam), Blank(), LookUp('MCHF - Payment Log', ID = IfError(Value(varPaymentIdParam), -1))));\nIf(!IsBlank(varPaymentIdParam) && IsBlank(varPaymentRecord),\n    Notify(\"Payment \" & varPaymentIdParam & \" is not in the Payment Log. Fill in the form by hand.\", NotificationType.Warning));\nIf(!IsBlank(varPaymentRecord.'Submission Reference'),\n    Notify(\"This payment is already coded as \" & varPaymentRecord.'Submission Reference' & \". Submitting again creates a second submission.\", NotificationType.Warning));\n\n// 2. Payment types and gift types from the #1 lists, with an empty first choice (code \"\")\nClearCollect(colPaymentTypes, {Value: \"Sélectionner un mode de paiement...\", code: \"\"});\nCollect(colPaymentTypes, ForAll(Sort(Filter('MCHF Payment Types', Active), 'Sort Order'), {Value: Title, code: Title}));\nClearCollect(colGiftTypes, {Value: \"Sélectionner un type de don...\", code: \"\"});\nCollect(colGiftTypes, ForAll(Sort(Filter('MCHF Gift Types', Active), 'Sort Order'), {Value: Title, code: Title}));\n\n// 3. Campaigns, appeals and funds from RE NXT, with an empty first choice (code \"\")\nIfError(\n    ClearCollect(colCampaigns, {Value: \"Sélectionner une campagne...\", code: \"\"});\n    Collect(colCampaigns, ForAll(RENXT.ListCampaigns().value, {Value: ThisRecord.lookup_id & \" - \" & ThisRecord.description, code: ThisRecord.lookup_id}));\n    ClearCollect(colAppeals, {Value: \"Sélectionner un appel...\", code: \"\"});\n    Collect(colAppeals, ForAll(RENXT.ListAppeals().value, {Value: ThisRecord.lookup_id & \" - \" & ThisRecord.description, code: ThisRecord.lookup_id}));\n    ClearCollect(colFunds, {Value: \"Sélectionner un fonds...\", code: \"\"});\n    Collect(colFunds, ForAll(RENXT.ListFunds().value, {Value: ThisRecord.lookup_id & \" - \" & ThisRecord.description, code: ThisRecord.lookup_id})),\n    Notify(\"NXT lists are unavailable. Reopen the form to retry.\", NotificationType.Error)\n);\n\n// 4. Screen state; colFundLines holds the lines of a gift split across several funds\nSet(varDonor, {state: \"\", systemId: \"\", lookupId: \"\", name: \"\", message: \"\"});\nSet(varSolicitor, Blank());\nSet(varSoftDonor, Blank());\nUpdateContext({\n    varTried: false,\n    varSubmissionRef: \"\",\n    varShowSuccessPopup: false,\n    varEditLineId: 0,\n    varLineError: \"\",\n    varPledgeEditLineId: 0,\n    varPledgeLineError: \"\",\n    varPledgeOwnerId: \"\",\n    varPledgeOwnerName: \"\",\n    varEditSoftId: 0,\n    varSoftLineError: \"\"\n});\nClearCollect(colFundLines, {lineId: 0, fund: \"\", fundLabel: \"\", amount: 0});\nClear(colFundLines);\nClearCollect(colOpenPledges, {Value: \"\", pledgeId: \"\", balance: 0});\nClear(colOpenPledges);\nClearCollect(colPledgeLines, {lineId: 0, pledgeId: \"\", pledgeLabel: \"\", constituentId: \"\", constituentName: \"\", balance: 0, amount: 0});\nClear(colPledgeLines);\nClearCollect(colSoftCredits, {lineId: 0, constituentId: \"\", constituentName: \"\", amount: 0});\nClear(colSoftCredits);\nClearCollect(colInstallments, {seq: 0, due: Today(), amount: 0});\nClear(colInstallments);\nUpdateContext({varScheduleError: \"\", varScheduledCount: 0});\n\n// 5. A prefilled donor is looked up right away (same lookup as the Lookup button, #2 contract)\nIf(!IsBlank(varPaymentRecord),\n    With({typedId: Trim(varPaymentRecord.'Constituent ID')},\n        If(IsMatch(typedId, \"\\d{7}\"),\n            Set(varDonor, IfError(\n                With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: \"lookup_id\"}).value, lookup_id = typedId)},\n                    Switch(CountRows(r),\n                        0, {state: \"notfound\", systemId: \"\", lookupId: \"\", name: \"\", message: \"No donor with this Constituent ID. Check the number.\"},\n                        1, {state: \"found\", systemId: Text(First(r).id), lookupId: First(r).lookup_id, name: First(r).name, message: \"\"},\n                        {state: \"error\", systemId: \"\", lookupId: \"\", name: \"\", message: \"Several donors match. Contact Gift Processing.\"})),\n                {state: \"error\", systemId: \"\", lookupId: \"\", name: \"\", message: \"Donor lookup unavailable. Try again in a moment.\"})))));\nSet(varNewIndividualUrl, \"https://example.org/new-individual\");\nSet(varNewOrganizationUrl, \"https://example.org/new-organization\")"
+              "OnVisible": "/* 1. Parameters: submissionId takes priority over paymentId (#76) */\nSet(varSubmissionIdParam, Trim(Param(\"submissionId\")));\nSet(varPaymentIdParam, If(IsBlank(varSubmissionIdParam), Trim(Param(\"paymentId\")), \"\"));\nSet(varPaymentRecord, If(IsBlank(varPaymentIdParam), Blank(), LookUp('MCHF - Payment Log', ID = IfError(Value(varPaymentIdParam), -1))));\nIf(!IsBlank(varPaymentIdParam) && IsBlank(varPaymentRecord),\n    Notify(\"Payment \" & varPaymentIdParam & \" is not in the Payment Log. Fill in the form by hand.\", NotificationType.Warning));\nIf(!IsBlank(varPaymentRecord.'Submission Reference'),\n    Notify(\"This payment is already coded as \" & varPaymentRecord.'Submission Reference' & \". Submitting again creates a second submission.\", NotificationType.Warning));\n\n/* 2. Payment types and gift types from the #1 lists, with an empty first choice (code \"\") */\nClearCollect(colPaymentTypes, {Value: \"Sélectionner un mode de paiement...\", code: \"\"});\nCollect(colPaymentTypes, ForAll(Sort(Filter('MCHF Payment Types', Active), 'Sort Order'), {Value: Title, code: Title}));\nClearCollect(colGiftTypes, {Value: \"Sélectionner un type de don...\", code: \"\"});\nCollect(colGiftTypes, ForAll(Sort(Filter('MCHF Gift Types', Active), 'Sort Order'), {Value: Title, code: Title}));\n\n/* 3. Campaigns, appeals and funds from RE NXT, with an empty first choice (code \"\") */\nIfError(\n    ClearCollect(colCampaigns, {Value: \"Sélectionner une campagne...\", code: \"\"});\n    Collect(colCampaigns, ForAll(RENXT.ListCampaigns().value, {Value: ThisRecord.lookup_id & \" - \" & ThisRecord.description, code: ThisRecord.lookup_id}));\n    ClearCollect(colAppeals, {Value: \"Sélectionner un appel...\", code: \"\"});\n    Collect(colAppeals, ForAll(RENXT.ListAppeals().value, {Value: ThisRecord.lookup_id & \" - \" & ThisRecord.description, code: ThisRecord.lookup_id}));\n    ClearCollect(colFunds, {Value: \"Sélectionner un fonds...\", code: \"\"});\n    Collect(colFunds, ForAll(RENXT.ListFunds().value, {Value: ThisRecord.lookup_id & \" - \" & ThisRecord.description, code: ThisRecord.lookup_id})),\n    Notify(\"NXT lists are unavailable. Reopen the form to retry.\", NotificationType.Error)\n);\n\n/* 4. Screen state and empty collections */\nSet(varDonor, {state: \"\", systemId: \"\", lookupId: \"\", name: \"\", message: \"\"});\nSet(varSolicitor, Blank());\nSet(varSoftDonor, Blank());\nUpdateContext({\n    varTried: false,\n    varSubmissionRef: \"\",\n    varShowSuccessPopup: false,\n    varEditLineId: 0,\n    varLineError: \"\",\n    varPledgeEditLineId: 0,\n    varPledgeLineError: \"\",\n    varPledgeOwnerId: \"\",\n    varPledgeOwnerName: \"\",\n    varEditSoftId: 0,\n    varSoftLineError: \"\",\n    varScheduleError: \"\",\n    varScheduledCount: 0\n});\nClearCollect(colFundLines, {lineId: 0, fund: \"\", fundLabel: \"\", amount: 0});\nClear(colFundLines);\nClearCollect(colOpenPledges, {Value: \"\", pledgeId: \"\", balance: 0});\nClear(colOpenPledges);\nClearCollect(colPledgeLines, {lineId: 0, pledgeId: \"\", pledgeLabel: \"\", constituentId: \"\", constituentName: \"\", balance: 0, amount: 0});\nClear(colPledgeLines);\nClearCollect(colSoftCredits, {lineId: 0, constituentId: \"\", constituentName: \"\", amount: 0});\nClear(colSoftCredits);\nClearCollect(colInstallments, {seq: 0, due: Today(), amount: 0});\nClear(colInstallments);\n\n/* 4b. Load returned submission and its child lines in correction mode (#76) */\nSet(varCorrection, If(IsBlank(varSubmissionIdParam), Blank(),\n    LookUp('MCHF Submissions', ID = IfError(Value(varSubmissionIdParam), -1))));\nSet(varCorrectionError, If(\n    IsBlank(varSubmissionIdParam), \"\",\n    IsBlank(varCorrection) || Lower(varCorrection.Author.Email) <> Lower(User().Email),\n        \"You can't open this submission: it isn't one of yours.\",\n    varCorrection.'Processing status'.Value <> \"Needs Information\",\n        varCorrection.Title & \" is now \" & varCorrection.'Processing status'.Value\n            & \". Only a returned submission can be corrected.\",\n    \"\"));\nIf(!IsBlank(varCorrectionError), Set(varCorrection, Blank()));\nIf(!IsBlank(varCorrection),\n    ClearCollect(colFundLines, ForAll(Filter('MCHF Fund Lines',\n        'Submission Reference' = varCorrection.Title) As l,\n        {lineId: l.ID, fund: l.Title, fundLabel: Coalesce(LookUp(colFunds, code = l.Title).Value, l.Title),\n         amount: l.Amount}));\n    ClearCollect(colSoftCredits, ForAll(Filter('MCHF - Soft Credits',\n        'Submission Reference' = varCorrection.Title) As l,\n        {lineId: l.ID, constituentId: l.'Constituent ID', constituentName: l.'Constituent Name',\n         amount: l.Amount}));\n    ClearCollect(colPledgeLines, ForAll(Filter('MCHF - Pledge Payments',\n        'Submission Reference' = varCorrection.Title) As l,\n        {lineId: l.ID, pledgeId: l.'Pledge ID', pledgeLabel: \"#\" & l.'Pledge ID' & \" · balance \"\n         & Text(l.'Pledge Balance', \"0.00\") & \" $\",\n         constituentId: l.'Pledge Constituent ID', constituentName: l.'Pledge Constituent Name',\n         balance: l.'Pledge Balance', amount: l.Amount}));\n    ClearCollect(colInstallments, ForAll(Sort(Filter('MCHF - Pledge Installments',\n        'Submission Reference' = varCorrection.Title), 'Installment Number') As l,\n        {seq: l.'Installment Number', due: l.'Due Date', amount: l.Amount}));\n    UpdateContext({varScheduledCount: CountRows(colInstallments)}));\nSet(varCorrectionSplit, !IsBlank(varCorrection) && CountRows(colFundLines) > 1);\n\n/* 4c. Verify saved solicitor when opening a returned submission (#76) */\nIf(!IsBlank(Trim(varCorrection.'Assigned Solicitor')),\n    With({typedId: Trim(varCorrection.'Assigned Solicitor')},\n        If(!IsMatch(typedId, \"\\d{7}\"),\n            Set(varSolicitor, {state: \"invalid\", name: \"\", message: \"Enter the solicitor's 7-digit Constituent ID.\"}),\n            Set(varSolicitor, IfError(\n                With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: \"lookup_id\", include_inactive: true}).value, lookup_id = typedId)},\n                    If(CountRows(r) <> 1,\n                        {state: \"notfound\", name: \"\", message: \"No solicitor with this ID.\"},\n                        First(r).fundraiser_status = \"Active\" && !First(r).inactive,\n                        {state: \"found\", name: First(r).name, message: \"\"},\n                        {state: \"refused\", name: First(r).name, message: First(r).name & \" is not an active solicitor.\"}\n                    )\n                ),\n                {state: \"error\", name: \"\", message: \"Solicitor check unavailable. Try again in a moment.\"}\n            ))\n        )\n    )\n);\n\n/* 5. A prefilled donor is looked up right away (#2 contract, #76) */\nIf(!IsBlank(varPaymentRecord) || !IsBlank(varCorrection),\n    With({typedId: Trim(Coalesce(varCorrection.'Constituent ID', varPaymentRecord.'Constituent ID'))},\n        If(IsMatch(typedId, \"\\d{7}\"),\n            Set(varDonor, IfError(\n                With({r: Filter(RENXT.SearchConstituents(typedId, {search_field: \"lookup_id\"}).value, lookup_id = typedId)},\n                    Switch(CountRows(r),\n                        0, {state: \"notfound\", systemId: \"\", lookupId: \"\", name: \"\", message: \"No donor with this Constituent ID. Check the number.\"},\n                        1, {state: \"found\", systemId: Text(First(r).id), lookupId: First(r).lookup_id, name: First(r).name, message: \"\"},\n                        {state: \"error\", systemId: \"\", lookupId: \"\", name: \"\", message: \"Several donors match. Contact Gift Processing.\"})),\n                {state: \"error\", systemId: \"\", lookupId: \"\", name: \"\", message: \"Donor lookup unavailable. Try again in a moment.\"})))));\nSet(varNewIndividualUrl, \"https://example.org/new-individual\");\nSet(varNewOrganizationUrl, \"https://example.org/new-organization\")"
             },
             "controls": [
               {
@@ -285,7 +285,7 @@
                   "Height": "40",
                   "Visible": "(rdoNewDonor.Selected.Value = \"No\")",
                   "DisplayMode": "If((rdoNewDonor.Selected.Value = \"Yes\"), DisplayMode.Disabled, DisplayMode.Edit)",
-                  "Default": "If(IsBlank(varPaymentRecord), \"\", varPaymentRecord.'Constituent ID')",
+                  "Default": "Coalesce(varCorrection.'Constituent ID', varPaymentRecord.'Constituent ID', \"\")",
                   "HintText": "\"Ex: 1000001\"",
                   "Mode": "TextMode.SingleLine",
                   "Color": "RGBA(33, 37, 41, 1)",
@@ -328,7 +328,7 @@
                   "Height": "40",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "If(IsBlank(varPaymentRecord), \"\", Text(varPaymentRecord.'Gift Amount', \"0.00\"))",
+                  "Default": "If(!IsBlank(varCorrection), Text(varCorrection.'Gift Amount', \"0.00\"), IsBlank(varPaymentRecord), \"\", Text(varPaymentRecord.'Gift Amount', \"0.00\"))",
                   "HintText": "\"Ex: 100.00\"",
                   "Mode": "TextMode.SingleLine",
                   "Color": "RGBA(33, 37, 41, 1)",
@@ -350,7 +350,7 @@
                   "Height": "40",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "\"0.00\"",
+                  "Default": "Text(Coalesce(varCorrection.Fees, 0), \"0.00\")",
                   "HintText": "\"0.00\"",
                   "Mode": "TextMode.SingleLine",
                   "Color": "RGBA(33, 37, 41, 1)",
@@ -394,7 +394,7 @@
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
                   "Items": "colPaymentTypes",
-                  "Default": "Coalesce(varPaymentRecord.'Payment Type', \"\")",
+                  "Default": "Coalesce(varCorrection.'Payment Type', varPaymentRecord.'Payment Type', \"\")",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(255, 255, 255, 1)",
                   "BorderColor": "RGBA(134, 142, 150, 1)",
@@ -413,7 +413,7 @@
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
                   "Items": "colCampaigns",
-                  "Default": "\"\"",
+                  "Default": "Coalesce(LookUp(colCampaigns, code = varCorrection.Campaign).Value, \"\")",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(255, 255, 255, 1)",
                   "BorderColor": "RGBA(134, 142, 150, 1)",
@@ -432,7 +432,7 @@
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
                   "Items": "colAppeals",
-                  "Default": "\"\"",
+                  "Default": "Coalesce(LookUp(colAppeals, code = varCorrection.Appeal).Value, \"\")",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(255, 255, 255, 1)",
                   "BorderColor": "RGBA(134, 142, 150, 1)",
@@ -451,7 +451,7 @@
                   "Visible": "!tglSplitFunds.Value",
                   "DisplayMode": "DisplayMode.Edit",
                   "Items": "colFunds",
-                  "Default": "\"\"",
+                  "Default": "Coalesce(LookUp(colFunds, code = varCorrection.Fund).Value, \"\")",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(255, 255, 255, 1)",
                   "BorderColor": "RGBA(134, 142, 150, 1)",
@@ -468,7 +468,7 @@
                   "Width": "200",
                   "Height": "40",
                   "Visible": "true",
-                  "DisplayMode": "DisplayMode.Edit",
+                  "DisplayMode": "If(IsBlank(varSubmissionIdParam), DisplayMode.Edit, DisplayMode.Disabled)",
                   "Text": "\"Submit\"",
                   "Color": "RGBA(255, 255, 255, 1)",
                   "Fill": "RGBA(15, 108, 101, 1)",
@@ -490,7 +490,7 @@
                   "Height": "40",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "DefaultDate": "If(IsBlank(varPaymentRecord), Blank(), varPaymentRecord.'Gift Date')",
+                  "DefaultDate": "Coalesce(varCorrection.'Gift Date', varPaymentRecord.'Gift Date')",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(255, 255, 255, 1)",
                   "BorderColor": "RGBA(134, 142, 150, 1)",
@@ -509,7 +509,7 @@
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
                   "Items": "colGiftTypes",
-                  "Default": "Coalesce(varPaymentRecord.'Gift Type', \"\")",
+                  "Default": "Coalesce(varCorrection.'Gift Type', varPaymentRecord.'Gift Type', \"\")",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(255, 255, 255, 1)",
                   "BorderColor": "RGBA(134, 142, 150, 1)",
@@ -564,7 +564,7 @@
                       "Width": "300",
                       "Height": "40",
                       "DisplayMode": "DisplayMode.Edit",
-                      "Default": "\"\"",
+                      "Default": "If(varCorrection.'New Donor', varCorrection.'Constituent Name', \"\")",
                       "HintText": "\"Donor name, as on the cheque\"",
                       "Mode": "TextMode.SingleLine",
                       "Color": "RGBA(33, 37, 41, 1)",
@@ -631,7 +631,7 @@
                   "Height": "40",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "If(IsBlank(varPaymentRecord), \"\", varPaymentRecord.'Assigned Solicitor')",
+                  "Default": "Coalesce(varCorrection.'Assigned Solicitor', varPaymentRecord.'Assigned Solicitor', \"\")",
                   "HintText": "\"\"",
                   "Mode": "TextMode.SingleLine",
                   "Color": "RGBA(33, 37, 41, 1)",
@@ -653,7 +653,7 @@
                   "Height": "32",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "false",
+                  "Default": "varCorrectionSplit",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(15, 108, 101, 1)"
                 },
@@ -1352,12 +1352,34 @@
                   "X": "0",
                   "Y": "0",
                   "Width": "Parent.Width",
-                  "Height": "60",
+                  "Height": "46",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
                   "Fill": "RGBA(15, 108, 101, 1)",
                   "BorderColor": "RGBA(0, 0, 0, 0)",
                   "BorderThickness": "0"
+                },
+                "children": []
+              },
+              {
+                "name": "lblCorrection",
+                "type": "Label",
+                "properties": {
+                  "X": "20",
+                  "Y": "48",
+                  "Width": "1326",
+                  "Height": "28",
+                  "Visible": "!IsBlank(varSubmissionIdParam)",
+                  "DisplayMode": "DisplayMode.Edit",
+                  "Text": "If(IsBlank(varCorrectionError),\r\n    \"Returned by Gift Processing: \" & varCorrection.'Review Comment',\r\n    varCorrectionError)",
+                  "Color": "If(IsBlank(varCorrectionError), RGBA(15, 108, 101, 1), Color.Red)",
+                  "Fill": "If(IsBlank(varCorrectionError), RGBA(232, 244, 242, 1), RGBA(253, 237, 236, 1))",
+                  "BorderColor": "RGBA(0, 0, 0, 0)",
+                  "BorderThickness": "0",
+                  "Size": "12",
+                  "FontWeight": "FontWeight.Semibold",
+                  "Align": "Align.Left",
+                  "VerticalAlign": "VerticalAlign.Middle"
                 },
                 "children": []
               },
@@ -1368,10 +1390,10 @@
                   "X": "20",
                   "Y": "0",
                   "Width": "1238",
-                  "Height": "60",
+                  "Height": "46",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Text": "\"MCHF - Saisie des dons (Gift Coding Form)\"",
+                  "Text": "If(IsBlank(varCorrection), \"MCHF - Saisie des dons (Gift Coding Form)\", \"Correct \" & varCorrection.Title)",
                   "Color": "RGBA(255, 255, 255, 1)",
                   "Fill": "RGBA(0, 0, 0, 0)",
                   "BorderColor": "RGBA(0, 0, 0, 0)",
@@ -1480,7 +1502,7 @@
                   "Height": "40",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "\"\"",
+                  "Default": "Coalesce(varCorrection.Package, \"\")",
                   "HintText": "\"\"",
                   "Mode": "TextMode.SingleLine",
                   "Color": "RGBA(33, 37, 41, 1)",
@@ -1501,7 +1523,7 @@
                   "Height": "80",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "If(IsBlank(varPaymentRecord), \"\", varPaymentRecord.Notes)",
+                  "Default": "Coalesce(varCorrection.Notes, varPaymentRecord.Notes, \"\")",
                   "HintText": "\"\"",
                   "Mode": "TextMode.MultiLine",
                   "Color": "RGBA(33, 37, 41, 1)",
@@ -1610,7 +1632,7 @@
                   "Height": "32",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "false",
+                  "Default": "Coalesce(varCorrection.'Tax Receipt', false)",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(15, 108, 101, 1)",
                   "OnChange": "If(!Self.Value, Reset(txtBenefitAmount); Reset(txtReceiptAmount))"
@@ -1649,7 +1671,7 @@
                   "Height": "36",
                   "Visible": "tglTaxReceipt.Value",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "If(\r\n    IsMatch(Trim(txtGiftAmount.Text), \"^\\d+(\\.\\d{1,2})?$\") && Value(txtGiftAmount.Text) > 0 &&\r\n    (IsBlank(Trim(txtBenefitAmount.Text)) || IsMatch(Trim(txtBenefitAmount.Text), \"^\\d+(\\.\\d{1,2})?$\")),\r\n    Text(Max(0, Value(txtGiftAmount.Text) - Coalesce(Value(txtBenefitAmount.Text), 0)), \"0.00\"),\r\n    \"\"\r\n)",
+                  "Default": "If(!IsBlank(varCorrection.'Receipt Amount') &&\r\n    IfError(Value(txtGiftAmount.Text), 0) = varCorrection.'Gift Amount' &&\r\n    Coalesce(IfError(Value(txtBenefitAmount.Text), -1), 0) = Coalesce(varCorrection.'Benefit Amount', 0),\r\n    Text(varCorrection.'Receipt Amount', \"0.00\"),\r\n    If(\r\n        IsMatch(Trim(txtGiftAmount.Text), \"^\\d+(\\.\\d{1,2})?$\") && Value(txtGiftAmount.Text) > 0 &&\r\n        (IsBlank(Trim(txtBenefitAmount.Text)) || IsMatch(Trim(txtBenefitAmount.Text), \"^\\d+(\\.\\d{1,2})?$\")),\r\n        Text(Max(0, Value(txtGiftAmount.Text) - Coalesce(Value(txtBenefitAmount.Text), 0)), \"0.00\"),\r\n        \"\"\r\n    )\r\n)",
                   "HintText": "\"Ex: 75.00\"",
                   "Mode": "TextMode.SingleLine",
                   "Color": "RGBA(33, 37, 41, 1)",
@@ -1692,7 +1714,7 @@
                   "Height": "36",
                   "Visible": "tglTaxReceipt.Value",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "\"\"",
+                  "Default": "If(IsBlank(varCorrection.'Benefit Amount'), \"\", Text(varCorrection.'Benefit Amount', \"0.00\"))",
                   "HintText": "\"0.00\"",
                   "Mode": "TextMode.SingleLine",
                   "Color": "RGBA(33, 37, 41, 1)",
@@ -1758,7 +1780,7 @@
                   "Height": "32",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "false",
+                  "Default": "Coalesce(varCorrection.'Pledge Payment', false)",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(15, 108, 101, 1)",
                   "OnChange": "If(\r\n    !Self.Value,\r\n    Clear(colOpenPledges);\r\n    Clear(colPledgeLines);\r\n    UpdateContext({\r\n        varPledgeEditLineId: 0,\r\n        varPledgeLineError: \"\",\r\n        varPledgeOwnerId: \"\",\r\n        varPledgeOwnerName: \"\"\r\n    });\r\n    Reset(txtPledgeConstituent);\r\n    Reset(ddPledge);\r\n    Reset(txtPledgeAmount)\r\n)\r\n"
@@ -2128,7 +2150,7 @@
                   "X": "210",
                   "Y": "190",
                   "Items": "[\"No\", \"Yes\"]",
-                  "Default": "\"No\"",
+                  "Default": "If(varCorrection.'New Donor', \"Yes\", \"No\")",
                   "OnChange": "Set(varDonor, Blank()); Reset(txtConstituentId); Reset(txtNewDonorName)",
                   "Width": "200",
                   "Height": "84"
@@ -2143,7 +2165,7 @@
                   "Y": "170",
                   "Width": "800",
                   "Height": "418",
-                  "Visible": "varDonor.state = \"found\" && IsBlank(varPaymentRecord) && !varSameDonorDone && !IsEmpty(colSameDonor)",
+                  "Visible": "varDonor.state = \"found\" && IsBlank(varPaymentRecord) && !varSameDonorDone && !IsEmpty(colSameDonor) && IsBlank(varCorrection)",
                   "DisplayMode": "DisplayMode.Edit",
                   "Fill": "Color.White",
                   "BorderColor": "RGBA(15, 108, 101, 1)",
@@ -2286,7 +2308,7 @@
                   "Height": "32",
                   "Visible": "true",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "false",
+                  "Default": "Coalesce(varCorrection.'Soft Credit', false)",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(15, 108, 101, 1)",
                   "OnChange": "If(!Self.Value, Clear(colSoftCredits); UpdateContext({varEditSoftId: 0, varSoftLineError: \"\"}); Set(varSoftDonor, Blank()); Reset(txtSoftId); Reset(txtSoftAmount))"
@@ -2639,7 +2661,7 @@
                   "Height": "36",
                   "Visible": "ddGiftType.Selected.code = \"Pledge\" && !tglPledgePayment.Value",
                   "DisplayMode": "DisplayMode.Edit",
-                  "Default": "\"\"",
+                  "Default": "If(IsBlank(varCorrection.'Installment Count'), \"\", Text(varCorrection.'Installment Count'))",
                   "HintText": "\"1 to 5\"",
                   "Mode": "TextMode.SingleLine",
                   "Color": "RGBA(33, 37, 41, 1)",
@@ -2723,7 +2745,7 @@
                   "Height": "36",
                   "Visible": "ddGiftType.Selected.code = \"Pledge\" && !tglPledgePayment.Value",
                   "DisplayMode": "DisplayMode.Edit",
-                  "DefaultDate": "Blank()",
+                  "DefaultDate": "varCorrection.'First Installment Date'",
                   "Color": "RGBA(33, 37, 41, 1)",
                   "Fill": "RGBA(255, 255, 255, 1)",
                   "BorderColor": "RGBA(134, 142, 150, 1)",
@@ -3009,7 +3031,7 @@
           {
             "kind": "list",
             "name": "MCHF Fund Lines",
-            "id": "240294e9-4751-4259-8c04-cd2c60fd746f",
+            "id": "3003a026-5bf8-44d3-a426-b572609011a1",
             "columns": [
               {
                 "name": "Title",
@@ -3027,7 +3049,7 @@
                 "multiple": false,
                 "required": true,
                 "choices": [],
-                "lookupListId": "8739ddec-2c50-4b13-b7e1-9a09019faa77"
+                "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87"
               },
               {
                 "name": "Submission_x0020_Reference",
@@ -3052,7 +3074,7 @@
           {
             "kind": "list",
             "name": "MCHF Payment Types",
-            "id": "090bc4f3-574a-4cd4-824b-9c2c93a6bb20",
+            "id": "14db9871-d248-4373-9953-ad47534c3e95",
             "columns": [
               {
                 "name": "Title",
@@ -3086,7 +3108,7 @@
           {
             "kind": "list",
             "name": "MCHF Gift Types",
-            "id": "28d68322-8a1a-424c-8e42-ce784eb6cddd",
+            "id": "c842f564-f45a-4b06-85c3-d92e02810f69",
             "columns": [
               {
                 "name": "Title",
@@ -3125,7 +3147,7 @@
           {
             "kind": "list",
             "name": "MCHF - Payment Log",
-            "id": "ca35538f-cb37-45df-a763-dc87b3fa5395",
+            "id": "66a17be3-c739-4e31-817a-eab06ba67b0b",
             "columns": [
               {
                 "name": "Title",
@@ -3280,7 +3302,7 @@
           {
             "kind": "list",
             "name": "MCHF - Pledge Payments",
-            "id": "b909063a-fe69-43b9-91bc-ae1515c90ac1",
+            "id": "7d01bbe7-48c2-41ad-9042-5063b2a38483",
             "columns": [
               {
                 "name": "Title",
@@ -3352,14 +3374,14 @@
                 "multiple": false,
                 "required": false,
                 "choices": [],
-                "lookupListId": "8739ddec-2c50-4b13-b7e1-9a09019faa77"
+                "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87"
               }
             ]
           },
           {
             "kind": "list",
             "name": "MCHF Submissions",
-            "id": "8739ddec-2c50-4b13-b7e1-9a09019faa77",
+            "id": "d92675c6-cec4-453c-8b5a-9dbb7196ba87",
             "columns": [
               {
                 "name": "Title",
@@ -3672,7 +3694,7 @@
           {
             "kind": "list",
             "name": "MCHF - Soft Credits",
-            "id": "caaf4a7f-3c6f-42ae-a077-b7706f1289f6",
+            "id": "cd0090e1-5197-4ba7-9675-f406273e9d0c",
             "columns": [
               {
                 "name": "Title",
@@ -3690,7 +3712,7 @@
                 "multiple": false,
                 "required": false,
                 "choices": [],
-                "lookupListId": "8739ddec-2c50-4b13-b7e1-9a09019faa77"
+                "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87"
               },
               {
                 "name": "Submission_x0020_Reference",
@@ -3733,7 +3755,7 @@
           {
             "kind": "list",
             "name": "MCHF - Pledge Installments",
-            "id": "4575d480-853c-4e75-9b0b-741b5d8779b5",
+            "id": "3d207ee1-2b06-4944-9f98-06d8c3b3a513",
             "columns": [
               {
                 "name": "Title",
@@ -3751,7 +3773,7 @@
                 "multiple": false,
                 "required": false,
                 "choices": [],
-                "lookupListId": "8739ddec-2c50-4b13-b7e1-9a09019faa77"
+                "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87"
               },
               {
                 "name": "Submission_x0020_Reference",
@@ -3792,7 +3814,7 @@
             ]
           }
         ],
-        "id": "c0409020-01ef-4a43-95c7-e67639f231d5",
+        "id": "3c3d7166-e394-48e1-87b8-39b7fc4b1f59",
         "name": "MCHF - Coding Form"
       }
     }
