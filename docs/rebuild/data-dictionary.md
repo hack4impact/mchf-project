@@ -1,6 +1,6 @@
 # Data Dictionary & Storage Structure (MCHF Donation Coding)
 
-**Branch:** `feature/49-sprint4-lists`
+**Branch:** `feature/75-sprint5-lists`
 **Source of Truth:** PRD v0.4, Section 6, Section 7 & Section 9
 **Target Environment:** Établi / Power Platform (`Équipe`)
 **Solution Package:** `lab/solutions/solution.json` (Solution: `MCHF-Data-Dictionary`)
@@ -11,7 +11,7 @@
 
 ### 1.1 List: `MCHF Submissions`
 Stores one record per coded donation submitted by fundraisers.
-*Key: `d92675c6-cec4-453c-8b5a-9dbb7196ba87`*
+*Key: `58bf89fd-1339-4386-a584-82f33675e8f5`*
 
 | Display Name | Internal Name (Backend / Flows) | Établi / SharePoint Type | Required | Source / Options | Validation & Business Rules |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -48,6 +48,20 @@ Stores one record per coded donation submitted by fundraisers.
 | **Installment Count** | `InstallmentCount` | Number (0 decimals) | No | User Input | Minimum `1`, maximum `5`. Empty when `Gift Type <> "Pledge"` (#55). |
 | **Installment Frequency** | `InstallmentFrequency` | Single line of text | No | User Input / Fixed | `"Annual"` for pledges; empty when `Gift Type <> "Pledge"` (#55). |
 | **First Installment Date** | `FirstInstallmentDate` | Date and Time (Date only) | No | User Input | Scheduled date of the first installment; empty when `Gift Type <> "Pledge"` (#55). |
+| **Proposal** | `Proposal` | Yes/No | No | User Input | Default: `No` (`false`). Answer to the proposal question. Lines in `MCHF - Proposals` (#75). |
+| **Tribute** | `Tribute` | Yes/No | No | User Input | Default: `No` (`false`). Answer to the tribute question (#75). |
+| **Tribute Constituent ID** | `TributeConstituentID` | Single line of text | No | User Input | 7-digit Constituent ID. Max 7 chars (#75). |
+| **Tribute Name** | `TributeName` | Single line of text | No | RE NXT lookup | Name of the tribute constituent (#75). |
+| **Tribute Reference** | `TributeReference` | Single line of text | No | `MCHF Tribute Types` | A `Title` of `MCHF Tribute Types` (#75). |
+| **Tribute Card Date** | `TributeCardDate` | Date and Time (Date only) | No | User Input | Date of the card (#75). |
+| **Tribute Card Quantity** | `TributeCardQuantity` | Number (0 decimals) | No | User Input | Number of cards. Minimum `1` (#75). |
+| **Tribute Card Description** | `TributeCardDescription` | Multiple lines of text | No | User Input | Description of the card (#75). |
+| **Event** | `Event` | Yes/No | No | User Input | Default: `No` (`false`). Answer to the event question (#75). |
+| **Event ID** | `EventID` | Single line of text | No | RE NXT | NXT event code (`lookup_id`), e.g. `EV-GOLF-2026` (#75). |
+| **Event Name** | `EventName` | Single line of text | No | RE NXT | Name of the event (#75). |
+| **Event Price Category** | `EventPriceCategory` | Single line of text | No | User Input | Typed by hand (#75). |
+| **Non-Official Receipt** | `NonOfficialReceipt` | Yes/No | No | User Input | Default: `No` (`false`). The answer only, no other field (#75). |
+| **Thank-You Letter** | `ThankYouLetter` | Single line of text | No | User Input | `Regular` or `Special` (#7); empty when there is no letter (#75). |
 
 > *Note on Platform Constraints:* As of Établi release `2026-11-08.2`, Currency columns support decimal minimum/maximum constraints (e.g., `0.01` for `Gift Amount`, while `Receipt Amount` and `Benefit Amount` use `0` per Sprint 3 specifications). Strict validation is also enforced at the Power Fx application layer.
 
@@ -55,12 +69,12 @@ Stores one record per coded donation submitted by fundraisers.
 
 ### 1.2 List: `MCHF Fund Lines`
 Stores individual fund allocations when a donation is split across multiple designations.
-*Key: `3003a026-5bf8-44d3-a426-b572609011a1`*
+*Key: `43eddfd9-afe3-4856-a902-3a7c65708ae3`*
 
 | Display Name | Internal Name (Backend / Flows) | Établi / SharePoint Type | Required | Description & Rules |
 | :--- | :--- | :--- | :--- | :--- |
 | **Title** | `Title` | Single line of text | Yes | Fund lookup ID / code from RE NXT (e.g., `HA-CARD0110`). Max 255 chars. |
-| **Submission** | `Submission` | Lookup | Yes | Lookup to `MCHF Submissions` (target column: `Title`, target list key: `d92675c6-cec4-453c-8b5a-9dbb7196ba87`). |
+| **Submission** | `Submission` | Lookup | Yes | Lookup to `MCHF Submissions` (target column: `Title`, target list key: `58bf89fd-1339-4386-a584-82f33675e8f5`). |
 | **Submission Reference** | `Submission_x0020_Reference` | Single line of text | No | Denormalized `SUB-00001` text identifier for fail-safe referencing. |
 | **Amount** | `Amount` | Currency (CAD) | Yes | Allocation amount (Min: $0.01). Enforced rule: `Sum(Fund Lines) == Gift Amount`. |
 
@@ -71,7 +85,7 @@ Stores individual fund allocations when a donation is split across multiple desi
 Option Lists are maintained in separate lists so administrators can update options without code modifications.
 
 #### `MCHF Payment Types`
-*Key: `14db9871-d248-4373-9953-ad47534c3e95`*
+*Key: `99988d2b-2a12-44e2-86f1-784a081683fc`*
 - **Schema:** `Title` (Single line of text, required), `Active` (Boolean, default `true`), `Sort_x0020_Order` (Number, required).
 - **Initial Seed Data:**
   1. `Cash` (Sort_x0020_Order: 1, Active: true)
@@ -84,7 +98,7 @@ Option Lists are maintained in separate lists so administrators can update optio
   8. `Other` (Sort_x0020_Order: 8, Active: true)
 
 #### `MCHF Gift Types`
-*Key: `c842f564-f45a-4b06-85c3-d92e02810f69`*
+*Key: `81268c9c-a096-4ca5-8da7-54f3e466c871`*
 - **Schema:** `Title` (Single line of text, required), `Active` (Boolean, default `true`), `Sort_x0020_Order` (Number, required).
 - **Initial Seed Data (In-Scope MVP):**
   1. `One-time gift` (Sort_x0020_Order: 1, Active: true)
@@ -92,16 +106,23 @@ Option Lists are maintained in separate lists so administrators can update optio
   3. `Pledge Payment` (Sort_x0020_Order: 3, Active: true)
     *(Out of base scope: `Gift in Kind`, `Monthly`).*
 
+#### `MCHF Tribute Types`
+*Key: `82f3375e-3d28-4513-a1d0-7d6db031e543`*
+- **Schema:** `Title` (Single line of text, required), `Active` (Boolean, default `true`), `Sort_x0020_Order` (Number, required). Same as `MCHF Gift Types` (#75).
+- **Initial Seed Data:**
+  1. `In honour of` (Sort_x0020_Order: 1, Active: true)
+- The Foundation can add other types later.
+
 ---
 
 ### 1.4 List: `MCHF - Soft Credits`
 Stores one child line per constituent credited with a soft credit on a submission (`SoftCredit = Yes`, #54).
-*Key: `cd0090e1-5197-4ba7-9675-f406273e9d0c`*
+*Key: `c9e00ebc-bb3b-4775-ba87-a93d9e83ec2d`*
 
 | Display Name | Internal Name (Backend / Flows) | Établi / SharePoint Type | Required | Description & Rules |
 | :--- | :--- | :--- | :--- | :--- |
 | **Title** | `Title` | Single line of text | Yes | Credited constituent 7-digit `lookup_id` (mirrors `ConstituentID`). Max 255 chars. |
-| **Submission** | `Submission` | Lookup | No (enforced by form) | Lookup to `MCHF Submissions` (target column: `Title`, target list key: `d92675c6-cec4-453c-8b5a-9dbb7196ba87`). |
+| **Submission** | `Submission` | Lookup | No (enforced by form) | Lookup to `MCHF Submissions` (target column: `Title`, target list key: `58bf89fd-1339-4386-a584-82f33675e8f5`). |
 | **Submission Reference** | `Submission_x0020_Reference` | Single line of text | No | Denormalized `SUB-00001` text identifier for fail-safe referencing and OData filtering. |
 | **Constituent ID** | `ConstituentID` | Single line of text | No (enforced by form) | Credited constituent 7-digit `lookup_id`. Max 7 chars. |
 | **Constituent Name** | `ConstituentName` | Single line of text | No (enforced by form) | Read-only constituent name returned by RE NXT lookup. |
@@ -111,12 +132,12 @@ Stores one child line per constituent credited with a soft credit on a submissio
 
 ### 1.5 List: `MCHF - Pledge Payments`
 Stores one child line per open NXT pledge paid by a pledge payment submission (`PledgePayment = Yes`, #53).
-*Key: `7d01bbe7-48c2-41ad-9042-5063b2a38483`*
+*Key: `6a977a12-85bc-4c5f-81c5-5bd5268b7a74`*
 
 | Display Name | Internal Name (Backend / Flows) | Établi / SharePoint Type | Required | Description & Rules |
 | :--- | :--- | :--- | :--- | :--- |
 | **Title** | `Title` | Single line of text | Yes | Pledge system ID in RE NXT (mirrors `PledgeID`). Max 255 chars. |
-| **Submission** | `Submission` | Lookup | No (enforced by form) | Lookup to `MCHF Submissions` (target column: `Title`, target list key: `d92675c6-cec4-453c-8b5a-9dbb7196ba87`). |
+| **Submission** | `Submission` | Lookup | No (enforced by form) | Lookup to `MCHF Submissions` (target column: `Title`, target list key: `58bf89fd-1339-4386-a584-82f33675e8f5`). |
 | **Submission Reference** | `Submission_x0020_Reference` | Single line of text | No | Denormalized `SUB-00001` text identifier for fail-safe referencing and OData filtering. |
 | **Pledge ID** | `PledgeID` | Single line of text | No (enforced by form) | System ID of the open pledge in RE NXT. |
 | **Pledge Constituent ID** | `PledgeConstituentID` | Single line of text | No (enforced by form) | 7-digit Constituent ID of the pledge owner (donor or third party). Max 7 chars. |
@@ -128,16 +149,31 @@ Stores one child line per open NXT pledge paid by a pledge payment submission (`
 
 ### 1.6 List: `MCHF - Pledge Installments`
 Stores the annual installment schedule lines generated for a pledge submission (`Gift Type = "Pledge"`, #55).
-*Key: `3d207ee1-2b06-4944-9f98-06d8c3b3a513`*
+*Key: `118ca8a6-60ba-4c79-bda5-bbac41dd61bb`*
 
 | Display Name | Internal Name (Backend / Flows) | Établi / SharePoint Type | Required | Description & Rules |
 | :--- | :--- | :--- | :--- | :--- |
 | **Title** | `Title` | Single line of text | Yes | Sequence number of the installment as text (`"1"`, `"2"`, …). Max 255 chars. |
-| **Submission** | `Submission` | Lookup | No (enforced by form) | Lookup to `MCHF Submissions` (target column: `Title`, target list key: `d92675c6-cec4-453c-8b5a-9dbb7196ba87`). |
+| **Submission** | `Submission` | Lookup | No (enforced by form) | Lookup to `MCHF Submissions` (target column: `Title`, target list key: `58bf89fd-1339-4386-a584-82f33675e8f5`). |
 | **Submission Reference** | `Submission_x0020_Reference` | Single line of text | No | Denormalized `SUB-00001` text identifier for fail-safe referencing and OData filtering. |
 | **Installment Number** | `InstallmentNumber` | Number (0 decimals) | No (enforced by form) | Installment sequence integer (`1` to `5`). |
 | **Due Date** | `DueDate` | Date and Time (Date only) | No (enforced by form) | Scheduled annual due date (`FirstInstallmentDate + (InstallmentNumber - 1) years`). |
 | **Amount** | `Amount` | Currency (CAD) | No (enforced by form) | Installment amount (Min: $0.01). Enforced rule: `Sum(Pledge Installments) == Gift Amount`. |
+
+---
+
+### 1.7 List: `MCHF - Proposals`
+Stores one child line per proposal linked to a submission (`Proposal = Yes`, #75). Built like `MCHF - Soft Credits`.
+*Key: `49b3f208-c879-4b2f-939c-bd26d0e1751b`*
+
+| Display Name | Internal Name (Backend / Flows) | Établi / SharePoint Type | Required | Description & Rules |
+| :--- | :--- | :--- | :--- | :--- |
+| **Title** | `Title` | Single line of text | Yes | Name of the proposal (same as `ProposalName`). Max 255 chars. |
+| **Submission** | `Submission` | Lookup | No (enforced by form) | Lookup to `MCHF Submissions` (target column: `Title`, target list key: `58bf89fd-1339-4386-a584-82f33675e8f5`). |
+| **Submission Reference** | `Submission_x0020_Reference` | Single line of text | No | Denormalized `SUB-00001` text identifier for fail-safe referencing and OData filtering. |
+| **Proposal Name** | `ProposalName` | Single line of text | No (enforced by form) | Name of the proposal. The lab has no NXT opportunity ID. |
+| **Constituent ID** | `ConstituentID` | Single line of text | No (enforced by form) | 7-digit Constituent ID of the proposal's constituent. Max 7 chars. |
+| **Constituent Name** | `ConstituentName` | Single line of text | No (enforced by form) | Name of the proposal's constituent. |
 
 ---
 
@@ -151,16 +187,7 @@ Stores the annual installment schedule lines generated for a pledge submission (
 
 ---
 
-## 3. Future Entity Relationships (Sprint 5+ Scope)
-
-The architecture accommodates the following remaining Sprint 5+ modules without breaking current core storage:
-- **Tributes:** 1:1 relationship linking a Submission to Tribute Details (tribute type, tribute constituent, notification card description and delivery date).
-- **Events:** N:1 lookup linking the submission to an NXT Event (Event ID, Event Name, ticket/fee classification).
-- **Proposals (Opportunities):** N:1 lookup linking major gifts to an NXT Opportunity record.
-
----
-
-## 4. Open Questions for Marc (Product Manager)
+## 3. Open Questions for Marc (Product Manager)
 
 1. **Pledge Schedule Granularity:** PRD v0.4 specifies annual installments for MVP. Will future phases require support for semi-annual or quarterly schedules in the installment sub-structure?
 2. **Thank-You Letter Coding:** While receipt amounts and benefit deductions are collected, which automated rule determines the specific letter code for acknowledgements (especially bilingually)?

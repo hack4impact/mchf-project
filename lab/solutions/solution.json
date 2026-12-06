@@ -2,173 +2,10 @@
   "format": "lowcode-lab-solution",
   "version": 1,
   "name": "Ma solution",
-  "exportedAt": "2026-11-23T23:47:00Z",
+  "exportedAt": "2026-12-04T18:57:31Z",
   "lists": [
     {
-      "key": "3d207ee1-2b06-4944-9f98-06d8c3b3a513",
-      "name": "MCHF - Pledge Installments",
-      "description": "",
-      "columns": [
-        {
-          "name": "Title",
-          "displayName": "Titre",
-          "type": "text",
-          "required": true,
-          "maxLength": 255
-        },
-        {
-          "name": "Submission",
-          "displayName": "Submission",
-          "type": "lookup",
-          "required": false,
-          "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87",
-          "lookupColumn": "Title"
-        },
-        {
-          "name": "Submission_x0020_Reference",
-          "displayName": "Submission Reference",
-          "type": "text",
-          "required": false
-        },
-        {
-          "name": "InstallmentNumber",
-          "displayName": "Installment Number",
-          "type": "number",
-          "required": false
-        },
-        {
-          "name": "DueDate",
-          "displayName": "Due Date",
-          "type": "date",
-          "required": false,
-          "dateOnly": true
-        },
-        {
-          "name": "Amount",
-          "displayName": "Amount",
-          "type": "currency",
-          "required": false,
-          "min": 0.01,
-          "currencyCode": "CAD"
-        }
-      ],
-      "items": []
-    },
-    {
-      "key": "7d01bbe7-48c2-41ad-9042-5063b2a38483",
-      "name": "MCHF - Pledge Payments",
-      "description": "",
-      "columns": [
-        {
-          "name": "Title",
-          "displayName": "Titre",
-          "type": "text",
-          "required": true,
-          "maxLength": 255
-        },
-        {
-          "name": "PledgeID",
-          "displayName": "Pledge ID",
-          "type": "text",
-          "required": false
-        },
-        {
-          "name": "PledgeConstituentID",
-          "displayName": "Pledge Constituent ID",
-          "type": "text",
-          "required": false,
-          "maxLength": 7
-        },
-        {
-          "name": "PledgeConstituentName",
-          "displayName": "Pledge Constituent Name",
-          "type": "text",
-          "required": false
-        },
-        {
-          "name": "PledgeBalance",
-          "displayName": "Pledge Balance",
-          "type": "currency",
-          "required": false,
-          "currencyCode": "CAD"
-        },
-        {
-          "name": "Amount",
-          "displayName": "Amount",
-          "type": "currency",
-          "required": false,
-          "min": 0.01,
-          "currencyCode": "CAD"
-        },
-        {
-          "name": "Submission_x0020_Reference",
-          "displayName": "Submission Reference",
-          "type": "text",
-          "required": false
-        },
-        {
-          "name": "Submission",
-          "displayName": "Submission",
-          "type": "lookup",
-          "required": false,
-          "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87",
-          "lookupColumn": "Title"
-        }
-      ],
-      "items": []
-    },
-    {
-      "key": "cd0090e1-5197-4ba7-9675-f406273e9d0c",
-      "name": "MCHF - Soft Credits",
-      "description": "",
-      "columns": [
-        {
-          "name": "Title",
-          "displayName": "Titre",
-          "type": "text",
-          "required": true,
-          "maxLength": 255
-        },
-        {
-          "name": "Submission",
-          "displayName": "Submission",
-          "type": "lookup",
-          "required": false,
-          "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87",
-          "lookupColumn": "Title"
-        },
-        {
-          "name": "Submission_x0020_Reference",
-          "displayName": "Submission Reference",
-          "type": "text",
-          "required": false
-        },
-        {
-          "name": "ConstituentID",
-          "displayName": "Constituent ID",
-          "type": "text",
-          "required": false,
-          "maxLength": 7
-        },
-        {
-          "name": "ConstituentName",
-          "displayName": "Constituent Name",
-          "type": "text",
-          "required": false
-        },
-        {
-          "name": "Amount",
-          "displayName": "Amount",
-          "type": "currency",
-          "required": false,
-          "min": 0.01,
-          "currencyCode": "CAD"
-        }
-      ],
-      "items": []
-    },
-    {
-      "key": "d92675c6-cec4-453c-8b5a-9dbb7196ba87",
+      "key": "58bf89fd-1339-4386-a584-82f33675e8f5",
       "name": "MCHF Submissions",
       "description": "Soumissions de codage de dons",
       "columns": [
@@ -399,288 +236,106 @@
           "type": "date",
           "required": false,
           "dateOnly": true
-        }
-      ],
-      "items": [
-        {
-          "Title": "SUB-20261108-162152",
-          "ConstituentID": "NEW",
-          "ConstituentName": "Nouveau donateur",
-          "Payment_x0020_Type": "Credit Card",
-          "Gift_x0020_Date": "2026-11-08",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Fees": 0,
-          "Net_x0020_Amount": 100,
-          "Campaign": "Campagne Annuelle 2026",
-          "Appeal": "Appel Web / En Ligne",
-          "Fund": "Fonds général non restreint",
-          "Status": "Submitted"
         },
         {
-          "Title": "SUB-20261108-182049",
-          "ConstituentID": "NEW",
-          "ConstituentName": "Nouveau donateur",
-          "Payment_x0020_Type": "Credit Card",
-          "Gift_x0020_Date": "2026-11-08",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Fees": 5,
-          "Net_x0020_Amount": 95,
-          "Campaign": "Campagne Annuelle 2026",
-          "Appeal": "Appel Web / En Ligne",
-          "Fund": "Fonds général non restreint",
-          "Status": "Submitted"
+          "name": "Proposal",
+          "displayName": "Proposal",
+          "type": "boolean",
+          "required": false,
+          "description": "Default No. Answer to \"Is this gift linked to a proposal?\"; lines in MCHF - Proposals (#75).",
+          "defaultValue": false
         },
         {
-          "Title": "SUB-20261108-225252",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Credit Card",
-          "Gift_x0020_Date": "2026-11-08",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Fees": 2.5,
-          "Net_x0020_Amount": 97.5,
-          "Campaign": "AC-2025-2026",
-          "Appeal": "EV-GOLF-2026",
-          "Fund": "HA-GENE0001",
-          "Status": "Submitted"
+          "name": "Tribute",
+          "displayName": "Tribute",
+          "type": "boolean",
+          "required": false,
+          "description": "Default No. Answer to \"Is this gift a tribute?\" (#75).",
+          "defaultValue": false
         },
         {
-          "Title": "SUB-20261108-225831",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Credit Card",
-          "Gift_x0020_Date": "2026-11-08",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Fees": 2.5,
-          "Net_x0020_Amount": 97.5,
-          "Campaign": "AC-2025-2026",
-          "Appeal": "EV-GOLF-2026",
-          "Fund": "HA-GENE0001",
-          "Status": "Submitted"
+          "name": "Event",
+          "displayName": "Event",
+          "type": "boolean",
+          "required": false,
+          "description": "Default No. Answer to \"Is this gift for an event?\" (#75).",
+          "defaultValue": false
         },
         {
-          "Title": "SUB-20261108-233540",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Credit Card",
-          "Gift_x0020_Date": "2026-11-08",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Fees": 3.5,
-          "Net_x0020_Amount": 96.5,
-          "Campaign": "AC-2025-2026",
-          "Appeal": "EV-GOLF-2026",
-          "Fund": "HA-GENE0001",
-          "Status": "Submitted"
+          "name": "TributeConstituentID",
+          "displayName": "Tribute Constituent ID",
+          "type": "text",
+          "required": false,
+          "maxLength": 7
         },
         {
-          "Title": "SUB-20261108-234434",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Credit Card",
-          "Gift_x0020_Date": "2026-11-08",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Fees": 2,
-          "Net_x0020_Amount": 98,
-          "Campaign": "AC-2025-2026",
-          "Appeal": "EV-GOLF-2026",
-          "Fund": "HA-GENE0001",
-          "Status": "Submitted"
+          "name": "TributeName",
+          "displayName": "Tribute Name",
+          "type": "text",
+          "required": false
         },
         {
-          "Title": "SUB-TEST15",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-02",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-I-2026",
-          "Fund": "HA-CARD0110",
-          "Status": "Added to NXT Batch",
-          "AuditPDF": "https://lab.jeremieanglaret.com/sites/ccb63468-42f6-4652-b4fb-6334dd28a27c/MCHF%20-%20Audit%20documents/SUB-TEST15-20261109-022212.pdf"
+          "name": "TributeReference",
+          "displayName": "Tribute Reference",
+          "type": "text",
+          "required": false
         },
         {
-          "Title": "SUB-TEST15F",
-          "ConstituentID": "9999001",
-          "ConstituentName": "Test Failure",
-          "Constituent_x0020_System_x0020_I": "11002",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-02",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-I-2026",
-          "Fund": "HA-CARD0110",
-          "Status": "Transfer Failed",
-          "AuditPDF": "https://lab.jeremieanglaret.com/sites/ccb63468-42f6-4652-b4fb-6334dd28a27c/MCHF%20-%20Audit%20documents/SUB-TEST15F-20261109-022617.pdf"
+          "name": "TributeCardDate",
+          "displayName": "Tribute Card Date",
+          "type": "date",
+          "required": false,
+          "dateOnly": true
         },
         {
-          "Title": "SUB-TEST15A",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-02",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-I-2026",
-          "Fund": "HA-CARD0110",
-          "Payment_x0020_Reference": "PAY-00016",
-          "Status": "Added to NXT Batch",
-          "ReviewerEmail": "yanis.ben-boudaoud@etud.polymtl.ca",
-          "ApprovedByEmail": "yanis.ben-boudaoud@etud.polymtl.ca",
-          "ApprovedAt": "2026-11-09T03:53:14.789Z",
-          "AuditPDF": "https://lab.jeremieanglaret.com/sites/ccb63468-42f6-4652-b4fb-6334dd28a27c/MCHF%20-%20Audit%20documents/SUB-TEST15A-20261109-035314.pdf"
+          "name": "TributeCardQuantity",
+          "displayName": "Tribute Card Quantity",
+          "type": "number",
+          "required": false,
+          "min": 1,
+          "decimals": 0
         },
         {
-          "Title": "SUB-TEST15R",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-02",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-I-2026",
-          "Fund": "HA-CARD0110",
-          "Payment_x0020_Reference": "PAY-00017",
-          "Status": "Rejected",
-          "ReviewComment": "Test: duplicate of SUB-TEST15A."
+          "name": "TributeCardDescription",
+          "displayName": "Tribute Card Description",
+          "type": "note",
+          "required": false
         },
         {
-          "Title": "SUB-TEST15N",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-02",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Net_x0020_Amount": 100,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-I-2026-B",
-          "Fund": "HA-CARD0110",
-          "Payment_x0020_Reference": "PAY-00017",
-          "Status": "Rejected",
-          "ReviewerEmail": "yanis.ben-boudaoud@etud.polymtl.ca",
-          "ReviewComment": "Test: duplicate."
+          "name": "EventID",
+          "displayName": "Event ID",
+          "type": "text",
+          "required": false
         },
         {
-          "Title": "SUB-20261109-233047",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-09",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Fees": 2.5,
-          "Net_x0020_Amount": 97.5,
-          "Campaign": "AC-2025-2026",
-          "Appeal": "DM-AUTOMNE-2026",
-          "Fund": "HA-NEUR0780",
-          "Status": "Submitted"
+          "name": "EventName",
+          "displayName": "Event Name",
+          "type": "text",
+          "required": false
         },
         {
-          "Title": "SUB-20261110-001004",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Credit Card",
-          "Gift_x0020_Date": "2026-11-10",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 34,
-          "Fees": 0,
-          "Net_x0020_Amount": 34,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-O-2027",
-          "Fund": "HA-URGE0450",
-          "Status": "Submitted"
+          "name": "EventPriceCategory",
+          "displayName": "Event Price Category",
+          "type": "text",
+          "required": false
         },
         {
-          "Title": "SUB-TEST15D",
-          "ConstituentName": "Julie Test",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-02",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Fees": 5,
-          "Net_x0020_Amount": 95,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-I-2026",
-          "Fund": "HA-CARD0110",
-          "Payment_x0020_Reference": "PAY-00017",
-          "Status": "Cancelled",
-          "ReviewerEmail": "yanis.ben-boudaoud@etud.polymtl.ca",
-          "ReviewComment": "Test: sent in error."
+          "name": "NonOfficialReceipt",
+          "displayName": "Non-Official Receipt",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": false
         },
         {
-          "Title": "SUB-TEST27C",
-          "ConstituentID": "9999003",
-          "ConstituentName": "Test Uncertain",
-          "Constituent_x0020_System_x0020_I": "11004",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-02",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-I-2026",
-          "Fund": "HA-CARD0110",
-          "Status": "Added to NXT Batch",
-          "ApprovedByEmail": "yanis.ben-boudaoud@etud.polymtl.ca",
-          "ApprovedAt": "2026-11-13T03:19:47.518Z",
-          "AuditPDF": "https://lab.jeremieanglaret.com/sites/ccb63468-42f6-4652-b4fb-6334dd28a27c/MCHF%20-%20Audit%20documents/SUB-TEST27C-20261113-031947.pdf"
-        },
-        {
-          "Title": "SUB-TEST27B",
-          "ConstituentID": "9999002",
-          "ConstituentName": "Test Timeout",
-          "Constituent_x0020_System_x0020_I": "11003",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-02",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-I-2026",
-          "Fund": "HA-CARD0110",
-          "Status": "Transfer Failed",
-          "ApprovedByEmail": "yanis.ben-boudaoud@etud.polymtl.ca",
-          "ApprovedAt": "2026-11-13T03:29:12.470Z",
-          "AuditPDF": "https://lab.jeremieanglaret.com/sites/ccb63468-42f6-4652-b4fb-6334dd28a27c/MCHF%20-%20Audit%20documents/SUB-TEST27B-20261113-032912.pdf"
-        },
-        {
-          "Title": "SUB-TEST15E",
-          "ConstituentID": "1234567",
-          "ConstituentName": "Camille Exemple",
-          "Constituent_x0020_System_x0020_I": "11001",
-          "Payment_x0020_Type": "Personal Cheque",
-          "Gift_x0020_Date": "2026-11-02",
-          "Gift_x0020_Type": "One-time gift",
-          "Gift_x0020_Amount": 100,
-          "Campaign": "AC-2026-2027",
-          "Appeal": "MG-I-2026",
-          "Fund": "HA-CARD0110",
-          "Status": "Cancelled",
-          "ReviewComment": "   Test: one history row."
+          "name": "ThankYouLetter",
+          "displayName": "Thank-You Letter",
+          "type": "text",
+          "required": false
         }
       ]
     },
     {
-      "key": "3003a026-5bf8-44d3-a426-b572609011a1",
+      "key": "43eddfd9-afe3-4856-a902-3a7c65708ae3",
       "name": "MCHF Fund Lines",
       "description": "",
       "columns": [
@@ -696,7 +351,7 @@
           "displayName": "Submission",
           "type": "lookup",
           "required": true,
-          "lookupListId": "d92675c6-cec4-453c-8b5a-9dbb7196ba87",
+          "lookupListId": "58bf89fd-1339-4386-a584-82f33675e8f5",
           "lookupColumn": "Title"
         },
         {
@@ -712,37 +367,10 @@
           "required": true,
           "currencyCode": "CAD"
         }
-      ],
-      "items": [
-        {
-          "Title": "HA-CARD0110",
-          "Submission_x0020_Reference": "SUB-TEST15",
-          "Amount": 100
-        },
-        {
-          "Title": "HA-CARD0110",
-          "Submission_x0020_Reference": "SUB-TEST15F",
-          "Amount": 100
-        },
-        {
-          "Title": "HA-CARD0110",
-          "Submission_x0020_Reference": "SUB-TEST15A",
-          "Amount": 100
-        },
-        {
-          "Title": "HA-CARD0110",
-          "Submission_x0020_Reference": "SUB-TEST27C",
-          "Amount": 100
-        },
-        {
-          "Title": "HA-CARD0110",
-          "Submission_x0020_Reference": "SUB-TEST27b",
-          "Amount": 100
-        }
       ]
     },
     {
-      "key": "c842f564-f45a-4b06-85c3-d92e02810f69",
+      "key": "81268c9c-a096-4ca5-8da7-54f3e466c871",
       "name": "MCHF Gift Types",
       "description": "",
       "columns": [
@@ -786,7 +414,7 @@
       ]
     },
     {
-      "key": "14db9871-d248-4373-9953-ad47534c3e95",
+      "key": "99988d2b-2a12-44e2-86f1-784a081683fc",
       "name": "MCHF Payment Types",
       "description": "",
       "columns": [
@@ -851,6 +479,247 @@
           "Title": "Other",
           "Active": true,
           "Sort_x0020_Order": 8
+        }
+      ]
+    },
+    {
+      "key": "c9e00ebc-bb3b-4775-ba87-a93d9e83ec2d",
+      "name": "MCHF - Soft Credits",
+      "description": "",
+      "columns": [
+        {
+          "name": "Title",
+          "displayName": "Titre",
+          "type": "text",
+          "required": true,
+          "maxLength": 255
+        },
+        {
+          "name": "Submission",
+          "displayName": "Submission",
+          "type": "lookup",
+          "required": false,
+          "lookupListId": "58bf89fd-1339-4386-a584-82f33675e8f5",
+          "lookupColumn": "Title"
+        },
+        {
+          "name": "Submission_x0020_Reference",
+          "displayName": "Submission Reference",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "ConstituentID",
+          "displayName": "Constituent ID",
+          "type": "text",
+          "required": false,
+          "maxLength": 7
+        },
+        {
+          "name": "ConstituentName",
+          "displayName": "Constituent Name",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "Amount",
+          "displayName": "Amount",
+          "type": "currency",
+          "required": false,
+          "min": 0.01,
+          "currencyCode": "CAD"
+        }
+      ]
+    },
+    {
+      "key": "6a977a12-85bc-4c5f-81c5-5bd5268b7a74",
+      "name": "MCHF - Pledge Payments",
+      "description": "",
+      "columns": [
+        {
+          "name": "Title",
+          "displayName": "Titre",
+          "type": "text",
+          "required": true,
+          "maxLength": 255
+        },
+        {
+          "name": "PledgeID",
+          "displayName": "Pledge ID",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "PledgeConstituentID",
+          "displayName": "Pledge Constituent ID",
+          "type": "text",
+          "required": false,
+          "maxLength": 7
+        },
+        {
+          "name": "PledgeConstituentName",
+          "displayName": "Pledge Constituent Name",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "PledgeBalance",
+          "displayName": "Pledge Balance",
+          "type": "currency",
+          "required": false,
+          "currencyCode": "CAD"
+        },
+        {
+          "name": "Amount",
+          "displayName": "Amount",
+          "type": "currency",
+          "required": false,
+          "min": 0.01,
+          "currencyCode": "CAD"
+        },
+        {
+          "name": "Submission_x0020_Reference",
+          "displayName": "Submission Reference",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "Submission",
+          "displayName": "Submission",
+          "type": "lookup",
+          "required": false,
+          "lookupListId": "58bf89fd-1339-4386-a584-82f33675e8f5",
+          "lookupColumn": "Title"
+        }
+      ]
+    },
+    {
+      "key": "118ca8a6-60ba-4c79-bda5-bbac41dd61bb",
+      "name": "MCHF - Pledge Installments",
+      "description": "",
+      "columns": [
+        {
+          "name": "Title",
+          "displayName": "Titre",
+          "type": "text",
+          "required": true,
+          "maxLength": 255
+        },
+        {
+          "name": "Submission",
+          "displayName": "Submission",
+          "type": "lookup",
+          "required": false,
+          "lookupListId": "58bf89fd-1339-4386-a584-82f33675e8f5",
+          "lookupColumn": "Title"
+        },
+        {
+          "name": "Submission_x0020_Reference",
+          "displayName": "Submission Reference",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "InstallmentNumber",
+          "displayName": "Installment Number",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "DueDate",
+          "displayName": "Due Date",
+          "type": "date",
+          "required": false,
+          "dateOnly": true
+        },
+        {
+          "name": "Amount",
+          "displayName": "Amount",
+          "type": "currency",
+          "required": false,
+          "min": 0.01,
+          "currencyCode": "CAD"
+        }
+      ]
+    },
+    {
+      "key": "49b3f208-c879-4b2f-939c-bd26d0e1751b",
+      "name": "MCHF - Proposals",
+      "description": "",
+      "columns": [
+        {
+          "name": "Title",
+          "displayName": "Titre",
+          "type": "text",
+          "required": true,
+          "maxLength": 255
+        },
+        {
+          "name": "Submission",
+          "displayName": "Submission",
+          "type": "lookup",
+          "required": false,
+          "lookupListId": "58bf89fd-1339-4386-a584-82f33675e8f5",
+          "lookupColumn": "Title"
+        },
+        {
+          "name": "Submission_x0020_Reference",
+          "displayName": "Submission Reference",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "ProposalName",
+          "displayName": "Proposal Name",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "ConstituentID",
+          "displayName": "Constituent ID",
+          "type": "text",
+          "required": false,
+          "maxLength": 7
+        },
+        {
+          "name": "ConstituentName",
+          "displayName": "Constituent Name",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "key": "82f3375e-3d28-4513-a1d0-7d6db031e543",
+      "name": "MCHF Tribute Types",
+      "description": "",
+      "columns": [
+        {
+          "name": "Title",
+          "displayName": "Titre",
+          "type": "text",
+          "required": true,
+          "maxLength": 255
+        },
+        {
+          "name": "Active",
+          "displayName": "Active",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": true
+        },
+        {
+          "name": "Sort_x0020_Order",
+          "displayName": "Sort Order",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "items": [
+        {
+          "Title": "In honour of",
+          "Active": true,
+          "Sort_x0020_Order": 1
         }
       ]
     }
