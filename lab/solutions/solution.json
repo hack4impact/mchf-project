@@ -394,6 +394,23 @@
           "type": "number",
           "required": true
         }
+      ],
+      "items": [
+        {
+          "Title": "One-time gift",
+          "Active": true,
+          "Sort_x0020_Order": 1
+        },
+        {
+          "Title": "Pledge",
+          "Active": true,
+          "Sort_x0020_Order": 2
+        },
+        {
+          "Title": "Pledge Payment",
+          "Active": true,
+          "Sort_x0020_Order": 3
+        }
       ]
     },
     {
@@ -420,6 +437,48 @@
           "displayName": "Sort Order",
           "type": "number",
           "required": true
+        }
+      ],
+      "items": [
+        {
+          "Title": "Cash",
+          "Active": true,
+          "Sort_x0020_Order": 1
+        },
+        {
+          "Title": "Personal Cheque",
+          "Active": true,
+          "Sort_x0020_Order": 2
+        },
+        {
+          "Title": "Business Cheque",
+          "Active": true,
+          "Sort_x0020_Order": 3
+        },
+        {
+          "Title": "Credit Card",
+          "Active": true,
+          "Sort_x0020_Order": 4
+        },
+        {
+          "Title": "Direct Debit",
+          "Active": true,
+          "Sort_x0020_Order": 5
+        },
+        {
+          "Title": "EFT",
+          "Active": true,
+          "Sort_x0020_Order": 6
+        },
+        {
+          "Title": "Stock Donation",
+          "Active": true,
+          "Sort_x0020_Order": 7
+        },
+        {
+          "Title": "Other",
+          "Active": true,
+          "Sort_x0020_Order": 8
         }
       ]
     },
@@ -654,6 +713,13 @@
           "displayName": "Sort Order",
           "type": "number",
           "required": true
+        }
+      ],
+      "items": [
+        {
+          "Title": "In honour of",
+          "Active": true,
+          "Sort_x0020_Order": 1
         }
       ]
     }

@@ -60,8 +60,8 @@ Stores one record per coded donation submitted by fundraisers.
 | **Event ID** | `EventID` | Single line of text | No | RE NXT | NXT event code (`lookup_id`), e.g. `EV-GOLF-2026` (#75). |
 | **Event Name** | `EventName` | Single line of text | No | RE NXT | Name of the event (#75). |
 | **Event Price Category** | `EventPriceCategory` | Single line of text | No | User Input | Typed by hand (#75). |
-| **Non-official Receipt** | `NonOfficialReceipt` | Yes/No | No | User Input | Default: `No` (`false`). The answer only, no other field (#75). |
-| **Thank-you Letter** | `ThankYouLetter` | Single line of text | No | User Input | `Regular` or `Special` (#7); empty when there is no letter (#75). |
+| **Non-Official Receipt** | `NonOfficialReceipt` | Yes/No | No | User Input | Default: `No` (`false`). The answer only, no other field (#75). |
+| **Thank-You Letter** | `ThankYouLetter` | Single line of text | No | User Input | `Regular` or `Special` (#7); empty when there is no letter (#75). |
 
 > *Note on Platform Constraints:* As of Établi release `2026-11-08.2`, Currency columns support decimal minimum/maximum constraints (e.g., `0.01` for `Gift Amount`, while `Receipt Amount` and `Benefit Amount` use `0` per Sprint 3 specifications). Strict validation is also enforced at the Power Fx application layer.
 
@@ -111,7 +111,7 @@ Option Lists are maintained in separate lists so administrators can update optio
 - **Schema:** `Title` (Single line of text, required), `Active` (Boolean, default `true`), `Sort_x0020_Order` (Number, required). Same as `MCHF Gift Types` (#75).
 - **Initial Seed Data:**
   1. `In honour of` (Sort_x0020_Order: 1, Active: true)
-- The export to Git does not carry this row: it is added in Établi and travels to `Équipe` with the change request. The Foundation can add other types later.
+- The Foundation can add other types later.
 
 ---
 
